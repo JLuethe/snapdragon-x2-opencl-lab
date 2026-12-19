@@ -1,0 +1,31 @@
+ggml_opencl: loading OpenCL kernels.................ggml_opencl: kernel compile error (err=-11):
+
+input.cl:6:26: warning: unsupported OpenCL extension 'cl_khr_subgroups' - ignoring
+    6 | #pragma OPENCL EXTENSION cl_khr_subgroups : enable
+      |                          ^
+input.cl:108:27: error: use of undeclared identifier 'N_SIMDGROUP'
+  108 |     int first_row = (r0 * N_SIMDGROUP + get_sub_group_id()) * N_DST;
+      |                           ^~~~~~~~~~~
+input.cl:108:63: error: use of undeclared identifier 'N_DST'
+  108 |     int first_row = (r0 * N_SIMDGROUP + get_sub_group_id()) * N_DST;
+      |                                                               ^~~~~
+input.cl:119:16: error: use of undeclared identifier 'N_DST'
+  119 |     float sumf[N_DST]={0.f};
+      |                ^~~~~
+input.cl:127:38: error: use of undeclared identifier 'N_SIMDWIDTH'
+  127 |     for (int ib = ix; ib < nb; ib += N_SIMDWIDTH/2) {
+      |                                      ^~~~~~~~~~~
+input.cl:138:33: error: use of undeclared identifier 'N_DST'
+  138 |         for (int row = 0; row < N_DST; row++) {
+      |                                 ^~~~~
+input.cl:148:24: error: use of undeclared identifier 'N_SIMDWIDTH'
+  148 |         yb += QK4_0 * (N_SIMDWIDTH/2);
+      |                        ^~~~~~~~~~~
+input.cl:155:15: error: use of undeclared identifier 'N_DST'
+  155 |     float tot[N_DST] = {
+      |               ^~~~~
+input.cl:158:29: error: use of undeclared identifier 'N_DST'
+  158 |     for (int row = 0; row < N_DST; ++row) {
+      |                             ^~~~~
+Error executing LLVM compilation action.
+

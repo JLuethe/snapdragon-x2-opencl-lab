@@ -1,0 +1,8 @@
+#!/usr/bin/env bash
+set -eu
+root=$(cd "$(dirname "$0")" && pwd)/.lab/root/usr
+export LAB_RUSTICL=1
+export PATH="$root/bin:$PATH" LD_LIBRARY_PATH="$root/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+export OCL_ICD_VENDORS="$root/lib/libRusticlOpenCL.so" RUSTICL_ENABLE=freedreno
+exec bwrap --ro-bind / / --dev-bind /dev /dev --bind "$root/../../cache" /tmp --tmpfs /usr/share \
+    --ro-bind "$root/share/clc" /usr/share/clc "$@"

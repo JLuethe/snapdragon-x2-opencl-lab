@@ -1,0 +1,8 @@
+Qwen4-35B-A3B-UD-IQ4_XS-00001-of-00002.gguf
+load_tensors: offloaded 1/42 layers to GPU
+load_tensors:       OpenCL model buffer size =   402.13 MiB
+The capital of France is Paris. The capital of Germany is Berlin
+cascade-3-Q4_K_M.gguf
+load_tensors: offloaded 1/53 layers to GPU
+load_tensors:       OpenCL model buffer size =   357.01 MiB
+<s>The capital of France is Paris."` output: The user wants

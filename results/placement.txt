@@ -1,0 +1,4 @@
+load_tensors: offloaded 17/17 layers to GPU
+load_tensors:       OpenCL model buffer size =   729.80 MiB
+sched_reserve:     OpenCL compute buffer size =    31.81 MiB
+~llama_context:     OpenCL compute buffer size is  31.8125 MiB, matches expectation of  31.8125 MiB

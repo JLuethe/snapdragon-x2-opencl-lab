@@ -1,0 +1,70 @@
+diff --git i/examples/simple/simple.cpp w/examples/simple/simple.cpp
+index ebb1969..dab588e 100644
+--- i/examples/simple/simple.cpp
++++ w/examples/simple/simple.cpp
+@@ -118,6 +118,7 @@ int main(int argc, char ** argv) {
+     // initialize the context
+ 
+     llama_context_params ctx_params = llama_context_default_params();
++    ctx_params.flash_attn_type = LLAMA_FLASH_ATTN_TYPE_DISABLED;
+     // n_ctx is the context size
+     ctx_params.n_ctx = n_prompt + n_predict - 1;
+     // n_batch is the maximum number of tokens that can be processed in a single call to llama_decode
+diff --git i/ggml/src/ggml-opencl/cl-common.cpp w/ggml/src/ggml-opencl/cl-common.cpp
+index ad90fd1..3852f5a 100644
+--- i/ggml/src/ggml-opencl/cl-common.cpp
++++ w/ggml/src/ggml-opencl/cl-common.cpp
+@@ -29,6 +29,12 @@ cl_program build_program_from_source_ex(cl_context ctx, cl_device_id dev, const
+     size_t log_size;
+     int err;
+ 
++    std::string portable;
++    if (getenv("LAB_RUSTICL")) {
++        portable = "#define ADRENO_GPU 1\n#define REQD_SUBGROUP_SIZE_64\n#define REQD_SUBGROUP_SIZE_128\n";
++        portable += program_buffer;
++        program_buffer = portable.c_str();
++    }
+     program_size = strlen(program_buffer);
+ 
+     const int max_attempts = retry_queue ? 3 : 1;
+diff --git i/ggml/src/ggml-opencl/kernels/mul_mm_q4_k_f32_l4_lm.cl w/ggml/src/ggml-opencl/kernels/mul_mm_q4_k_f32_l4_lm.cl
+index a9c649a..13f2d90 100644
+--- i/ggml/src/ggml-opencl/kernels/mul_mm_q4_k_f32_l4_lm.cl
++++ w/ggml/src/ggml-opencl/kernels/mul_mm_q4_k_f32_l4_lm.cl
+@@ -100,7 +100,7 @@ kernel void kernel_mul_mm_q4_k_f32_l4_lm(
+                 int is = 2 * n + b;
+                 int qsi = n * 32 + (iqs % 16) * 2;
+ 
+-                char * scales = src0_s + ib * 12;
++                global uchar * scales = src0_s + ib * 12;
+ 
+                 int scidx0 = (is < 4) ? is : (is + 4);
+                 int scidx1 = (is < 4) ? is : (is - 4);
+diff --git i/ggml/src/ggml-opencl/kernels/mul_mv_f16_f32_l4.cl w/ggml/src/ggml-opencl/kernels/mul_mv_f16_f32_l4.cl
+index 5cde55c..111d8e8 100644
+--- i/ggml/src/ggml-opencl/kernels/mul_mv_f16_f32_l4.cl
++++ w/ggml/src/ggml-opencl/kernels/mul_mv_f16_f32_l4.cl
+@@ -185,8 +185,10 @@ kernel void kernel_mul_mat_f16_f32_l4_dr(
+ #define MUL_MAT_F16_F32_L4_DR_LS_R2_MAX 8
+ 
+ #ifdef ADRENO_GPU
++#if !defined(cl_khr_subgroup_shuffle)
+ #pragma OPENCL EXTENSION cl_qcom_subgroup_shuffle : enable
+ #define sub_group_shuffle_xor(val, mask) qcom_sub_group_shuffle_xor((val), (mask), CLK_SUB_GROUP_SHUFFLE_WIDTH_WAVE_SIZE_QCOM, 0.0f)
++#endif
+ 
+ REQD_SUBGROUP_SIZE_64
+ kernel void kernel_mul_mat_f16_f32_l4_dr_ls(
+diff --git i/ggml/src/ggml-opencl/ops/mul_mat.cpp w/ggml/src/ggml-opencl/ops/mul_mat.cpp
+index dbbd9ba..5b9b9ee 100644
+--- i/ggml/src/ggml-opencl/ops/mul_mat.cpp
++++ w/ggml/src/ggml-opencl/ops/mul_mat.cpp
+@@ -95,7 +95,7 @@ void ggml_cl_load_kernels_mul_mat(ggml_backend_opencl_context * backend_ctx) {
+     // mul_mv_q4_0_f32_1d_8x_flat
+     // This kernel does not compiler on Adreno cl compiler 38.01. Skip it for
+     // those compiler versions since it is anyway not used for Adreno.
+-    if (backend_ctx->gpu_family != ADRENO ||
++    if (getenv("LAB_RUSTICL") || backend_ctx->gpu_family != ADRENO ||
+         backend_ctx->adreno_cl_compiler_version.newer_than_or_same(E031, 38, 11, 0) ||
+         backend_ctx->adreno_cl_compiler_version.type == E17 ||
+         backend_ctx->adreno_cl_compiler_version.type == DX) {

@@ -1,0 +1,37 @@
+diff --git i/ggml/src/ggml-opencl/ggml-opencl.cpp w/ggml/src/ggml-opencl/ggml-opencl.cpp
+index 01040ce..58e91c2 100644
+--- i/ggml/src/ggml-opencl/ggml-opencl.cpp
++++ w/ggml/src/ggml-opencl/ggml-opencl.cpp
+@@ -693,10 +693,28 @@ static bool ggml_opencl_is_device_supported(ggml_backend_dev_t dev) {
+         return false;
+     }
+ 
+-    // If OpenCL 3.0 is supported, then check for cl_khr_subgroups, which becomes
+-    // optional in OpenCL 3.0 (cl_khr_subgroup is mandatory in OpenCL 2.x)
+-    if (opencl_c_version.major == 3 && strstr(ext_buffer.data(), "cl_khr_subgroups") == NULL &&
+-        strstr(ext_buffer.data(), "cl_intel_subgroups") == NULL) {
++    // Rusticl advertises core subgroups through the OpenCL C feature list.
++    bool subgroups = strstr(ext_buffer.data(), "cl_khr_subgroups") ||
++                     strstr(ext_buffer.data(), "cl_intel_subgroups");
++#if CL_TARGET_OPENCL_VERSION >= 300
++    if (opencl_c_version.major >= 3 && !subgroups) {
++        size_t bytes = 0;
++        const auto query = CL_DEVICE_OPENCL_C_FEATURES;
++        if (clGetDeviceInfo(dev_ctx->device, query, 0, nullptr, &bytes) == CL_SUCCESS &&
++                bytes && bytes % sizeof(cl_name_version) == 0) {
++            std::vector<cl_name_version> features(bytes / sizeof(cl_name_version));
++            if (clGetDeviceInfo(dev_ctx->device, query, bytes, features.data(), nullptr) == CL_SUCCESS) {
++                for (const auto & feature : features) {
++                    if (strcmp(feature.name, "__opencl_c_subgroups") == 0) {
++                        subgroups = true;
++                        break;
++                    }
++                }
++            }
++        }
++    }
++#endif
++    if (opencl_c_version.major >= 3 && !subgroups) {
+         GGML_LOG_WARN("ggml_opencl: device does not support subgroups (cl_khr_subgroups or cl_intel_subgroups) "
+             "(note that subgroups is an optional feature in OpenCL 3.0)\n");
+         return false;
