@@ -1,0 +1,14 @@
+diff --git a/ggml/src/ggml-opencl/ops/mul_mat_id.cpp b/ggml/src/ggml-opencl/ops/mul_mat_id.cpp
+index a77dfc9..54f683f 100644
+--- a/ggml/src/ggml-opencl/ops/mul_mat_id.cpp
++++ b/ggml/src/ggml-opencl/ops/mul_mat_id.cpp
+@@ -907,7 +907,8 @@ void ggml_cl_mul_mat_id(ggml_backend_t backend, const ggml_tensor * src0, const
+ 
+     GGML_UNUSED(ne2);
+ 
+-    const int r2 = ne12/ne02;
++    // Expert selection already offsets the weights. Avoid a zero broadcast divisor for short batches.
++    const int r2 = std::max(1, ne12/ne02);
+     const int r3 = ne13/ne03;
+     const int dst_rows = ne20*ne21; // ne20 = n_used_experts, ne21 = n_rows
+ 

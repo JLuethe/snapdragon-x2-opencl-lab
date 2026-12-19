@@ -1,0 +1,20 @@
+== small ==
+print_info: arch                  = llama
+load_tensors: offloaded 17/17 layers to GPU
+<|begin_of_text|>The capital of France is Paris. The capital of Germany is Berlin
+== cascade ==
+print_info: arch                  = nemotron_h_moe
+load_tensors: layer  51 assigned to device CPU, is_swa = 0
+load_tensors: offloaded 1/53 layers to GPU
+node #2256 (MUL_MAT_ID):        ffn_moe_up-51 (  43K) [  CPU         ] use=1,c=1: blk.51.ffn_up_exps.w ( 342M) [  CPU         ] attn_norm-51 (reshap (  10K) [  CPU         ]      ffn_moe_topk-51 (   0K) [  CPU         ]
+node #2259 (MUL_MAT_ID):      ffn_moe_down-51 (  63K) [  CPU         ] use=1,c=1: blk.51.ffn_down_exps ( 342M) [  CPU         ]  ffn_moe_relu_sqr-51 (  43K) [  CPU         ]      ffn_moe_topk-51 (   0K) [  CPU         ]
+<s>The capital of France is Paris." -> "Paris"
+"Paris
+== two-cascade ==
+print_info: arch                  = nemotron_h_moe
+load_tensors: layer  51 assigned to device GPUOpenCL, is_swa = 0
+load_tensors: offloaded 2/53 layers to GPU
+node #2256 (MUL_MAT_ID):        ffn_moe_up-51 (  43K) [OpenC         ] use=1,c=1: blk.51.ffn_up_exps.w ( 342M) [OpenC         ] attn_norm-51 (reshap (  10K) [OpenC         ]      ffn_moe_topk-51 (   0K) [OpenC         ]
+node #2259 (MUL_MAT_ID):      ffn_moe_down-51 (  63K) [OpenC         ] use=1,c=1: blk.51.ffn_down_exps ( 342M) [OpenC         ]  ffn_moe_relu_sqr-51 (  43K) [OpenC         ]      ffn_moe_topk-51 (   0K) [OpenC         ]
+<s>The capital of France is Paris." -> "Paris"
+"Paris

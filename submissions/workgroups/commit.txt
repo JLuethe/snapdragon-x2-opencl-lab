@@ -1,0 +1,3 @@
+opencl: handle uneven block counts when repacking quantized weights
+
+Assisted-by: Codex

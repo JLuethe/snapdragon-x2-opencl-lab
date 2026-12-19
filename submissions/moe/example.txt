@@ -1,0 +1,1 @@
+[MUL_MAT_ID] ERR = 2.003822838 > 0.000500000 "OpenCL","MUL_MAT_ID","type_a=q4_0,type_b=f32,n_mats=512,n_used=10,b=0,m=256,n=1,k=128,m_v=0,ids_offset=0,skip=0,scale_gran=0,scale_view=0","test","1","test failed",""

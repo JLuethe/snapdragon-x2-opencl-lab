@@ -25,7 +25,7 @@ These results come from one Zenbook A16 running native Linux. “Fixed locally�
 - **Queued** — The [argsort fix](patches/argsort.patch) is next after #35252 merges. See the [OpenCL patch queue](UPSTREAM.md) for the remaining candidates.
 - **Benchmarked locally** — We tested the matrix headers from [#33924](https://github.com/ggml-org/llama.cpp/pull/33924) and [#21958](https://github.com/ggml-org/llama.cpp/pull/21958) against our NEON control. See [CPU throughput and numerical checks](SPRINT.md#cpu-comparison).
 
-Next we’ll investigate the 16K handoff discrepancy and the OpenCL accuracy mismatch, then test more prompts and larger models.
+[Eight-step handoff tests](results/handoff/README.md) reproduced both accuracy discrepancies. Both OpenCL builds changed the top token at step 7. All 24 CPU-only continuation checks matched exactly. Next we’ll compare layer outputs and repeat on more prompts. See the [active plan](PLAN.md) and [three prepared upstream fixes](submissions/README.md).
 
 [Work plan](PLAN.md) · [Local service](SERVICE.md) · [Benchmark methods and results](ISOLATION.md) · [Acknowledgments](#acknowledgments)
 

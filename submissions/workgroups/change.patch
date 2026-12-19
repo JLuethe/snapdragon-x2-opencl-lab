@@ -1,0 +1,159 @@
+diff --git a/ggml/src/ggml-opencl/repack.cpp b/ggml/src/ggml-opencl/repack.cpp
+index b5fe137..df52e3a 100644
+--- a/ggml/src/ggml-opencl/repack.cpp
++++ b/ggml/src/ggml-opencl/repack.cpp
+@@ -7,6 +7,19 @@ static size_t align_to(size_t value, size_t to_alignment) {
+     return ((value + to_alignment - 1) / to_alignment) * to_alignment;
+ }
+ 
++static void convert_blocks(cl_command_queue queue, cl_kernel kernel, const ggml_tensor * tensor) {
++    const size_t n_blocks = ggml_nelements(tensor)/ggml_blck_size(tensor->type);
++    const size_t global_work_size[] = { n_blocks, 1, 1 };
++    const size_t local_work_size[]  = { 64, 1, 1 };
++
++    // These kernels have no bounds check. Keep the exact block count even on devices requiring uniform work-groups.
++    const size_t * local = n_blocks % local_work_size[0] == 0 ? local_work_size : nullptr;
++    cl_event evt;
++    CL_CHECK(clEnqueueNDRangeKernel(queue, kernel, 3, NULL, global_work_size, local, 0, NULL, &evt));
++    CL_CHECK(clWaitForEvents(1, &evt));
++    CL_CHECK(clReleaseEvent(evt));
++}
++
+ void ggml_cl_load_kernels_repack(ggml_backend_opencl_context * backend_ctx) {
+     cl_int err;
+     const std::string & compile_opts = backend_ctx->kernel_compile_opts;
+@@ -939,13 +952,7 @@ void ggml_backend_opencl_buffer_set_tensor(ggml_backend_buffer_t buffer, ggml_te
+         CL_CHECK(clSetKernelArg(kernel, 1, sizeof(cl_mem), &extra->q));
+         CL_CHECK(clSetKernelArg(kernel, 2, sizeof(cl_mem), &extra->d));
+ 
+-        size_t global_work_size[] = {(size_t)ggml_nelements(tensor)/ggml_blck_size(tensor->type), 1, 1};
+-        size_t local_work_size[] = {64, 1, 1};
+-
+-        cl_event evt;
+-        CL_CHECK(clEnqueueNDRangeKernel(queue, kernel, 3, NULL, global_work_size, local_work_size, 0, NULL, &evt));
+-        CL_CHECK(clWaitForEvents(1, &evt));
+-        CL_CHECK(clReleaseEvent(evt));
++        convert_blocks(queue, kernel, tensor);
+         CL_CHECK(clReleaseMemObject(data_device));
+ 
+         tensor->extra = extra;
+@@ -1160,13 +1167,7 @@ void ggml_backend_opencl_buffer_set_tensor(ggml_backend_buffer_t buffer, ggml_te
+         CL_CHECK(clSetKernelArg(kernel, 1, sizeof(cl_mem), &extra->q));
+         CL_CHECK(clSetKernelArg(kernel, 2, sizeof(cl_mem), &extra->d));
+ 
+-        size_t global_work_size[] = {(size_t)ggml_nelements(tensor)/ggml_blck_size(tensor->type), 1, 1};
+-        size_t local_work_size[] = {64, 1, 1};
+-
+-        cl_event evt;
+-        CL_CHECK(clEnqueueNDRangeKernel(queue, kernel, 3, NULL, global_work_size, local_work_size, 0, NULL, &evt));
+-        CL_CHECK(clWaitForEvents(1, &evt));
+-        CL_CHECK(clReleaseEvent(evt));
++        convert_blocks(queue, kernel, tensor);
+         CL_CHECK(clReleaseMemObject(data_device));
+ 
+         tensor->extra = extra;
+@@ -1315,13 +1316,7 @@ void ggml_backend_opencl_buffer_set_tensor(ggml_backend_buffer_t buffer, ggml_te
+         CL_CHECK(clSetKernelArg(kernel, 2, sizeof(cl_mem), &extra->d));
+         CL_CHECK(clSetKernelArg(kernel, 3, sizeof(cl_mem), &extra->m));
+ 
+-        size_t global_work_size[] = {(size_t)ggml_nelements(tensor)/ggml_blck_size(tensor->type), 1, 1};
+-        size_t local_work_size[] = {64, 1, 1};
+-
+-        cl_event evt;
+-        CL_CHECK(clEnqueueNDRangeKernel(queue, kernel, 3, NULL, global_work_size, local_work_size, 0, NULL, &evt));
+-        CL_CHECK(clWaitForEvents(1, &evt));
+-        CL_CHECK(clReleaseEvent(evt));
++        convert_blocks(queue, kernel, tensor);
+         CL_CHECK(clReleaseMemObject(data_device));
+ 
+         tensor->extra = extra;
+@@ -1462,13 +1457,7 @@ void ggml_backend_opencl_buffer_set_tensor(ggml_backend_buffer_t buffer, ggml_te
+             CL_CHECK(clSetKernelArg(kernel, 2, sizeof(cl_mem), &extra->qh));
+             CL_CHECK(clSetKernelArg(kernel, 3, sizeof(cl_mem), &extra->d));
+ 
+-            size_t global_work_size[] = {(size_t)ggml_nelements(tensor)/ggml_blck_size(tensor->type), 1, 1};
+-            size_t local_work_size[] = {64, 1, 1};
+-
+-            cl_event evt;
+-            CL_CHECK(clEnqueueNDRangeKernel(queue, kernel, 3, NULL, global_work_size, local_work_size, 0, NULL, &evt));
+-            CL_CHECK(clWaitForEvents(1, &evt));
+-            CL_CHECK(clReleaseEvent(evt));
++            convert_blocks(queue, kernel, tensor);
+             CL_CHECK(clReleaseMemObject(data_device));
+ 
+             tensor->extra = extra;
+@@ -1613,13 +1602,7 @@ void ggml_backend_opencl_buffer_set_tensor(ggml_backend_buffer_t buffer, ggml_te
+             CL_CHECK(clSetKernelArg(kernel, 3, sizeof(cl_mem), &extra->d));
+             CL_CHECK(clSetKernelArg(kernel, 4, sizeof(cl_mem), &extra->m));
+ 
+-            size_t global_work_size[] = {(size_t)ggml_nelements(tensor)/ggml_blck_size(tensor->type), 1, 1};
+-            size_t local_work_size[] = {64, 1, 1};
+-
+-            cl_event evt;
+-            CL_CHECK(clEnqueueNDRangeKernel(queue, kernel, 3, NULL, global_work_size, local_work_size, 0, NULL, &evt));
+-            CL_CHECK(clWaitForEvents(1, &evt));
+-            CL_CHECK(clReleaseEvent(evt));
++            convert_blocks(queue, kernel, tensor);
+             CL_CHECK(clReleaseMemObject(data_device));
+ 
+             tensor->extra = extra;
+@@ -1743,13 +1726,7 @@ void ggml_backend_opencl_buffer_set_tensor(ggml_backend_buffer_t buffer, ggml_te
+         CL_CHECK(clSetKernelArg(kernel, 1, sizeof(cl_mem), &extra->q));
+         CL_CHECK(clSetKernelArg(kernel, 2, sizeof(cl_mem), &extra->e));
+ 
+-        size_t global_work_size[3] = {(size_t)ggml_nelements(tensor)/ggml_blck_size(tensor->type), 1, 1};
+-        size_t local_work_size[3] = {64, 1, 1};
+-
+-        cl_event evt;
+-        CL_CHECK(clEnqueueNDRangeKernel(queue, kernel, 3, NULL, global_work_size, local_work_size, 0, NULL, &evt));
+-        CL_CHECK(clWaitForEvents(1, &evt));
+-        CL_CHECK(clReleaseEvent(evt));
++        convert_blocks(queue, kernel, tensor);
+         CL_CHECK(clReleaseMemObject(data_device));
+ 
+         // Create image for Q
+@@ -1841,13 +1818,7 @@ void ggml_backend_opencl_buffer_set_tensor(ggml_backend_buffer_t buffer, ggml_te
+         CL_CHECK(clSetKernelArg(kernel, 1, sizeof(cl_mem), &extra->q));
+         CL_CHECK(clSetKernelArg(kernel, 2, sizeof(cl_mem), &extra->d));
+ 
+-        size_t global_work_size[] = {(size_t)ggml_nelements(tensor)/ggml_blck_size(tensor->type), 1, 1};
+-        size_t local_work_size[] = {64, 1, 1};
+-
+-        cl_event evt;
+-        CL_CHECK(clEnqueueNDRangeKernel(queue, kernel, 3, NULL, global_work_size, local_work_size, 0, NULL, &evt));
+-        CL_CHECK(clWaitForEvents(1, &evt));
+-        CL_CHECK(clReleaseEvent(evt));
++        convert_blocks(queue, kernel, tensor);
+         CL_CHECK(clReleaseMemObject(data_device));
+ 
+         tensor->extra = extra;
+@@ -2215,13 +2186,7 @@ void ggml_backend_opencl_buffer_set_tensor(ggml_backend_buffer_t buffer, ggml_te
+         CL_CHECK(clSetKernelArg(kernel, 5, sizeof(cl_uchar), &mask_0F));
+         CL_CHECK(clSetKernelArg(kernel, 6, sizeof(cl_uchar), &mask_F0));
+ 
+-        size_t global_work_size[] = {(size_t)ggml_nelements(tensor)/ggml_blck_size(tensor->type), 1, 1};
+-        size_t local_work_size[] = {64, 1, 1};
+-
+-        cl_event evt;
+-        CL_CHECK(clEnqueueNDRangeKernel(queue, kernel, 3, NULL, global_work_size, local_work_size, 0, NULL, &evt));
+-        CL_CHECK(clWaitForEvents(1, &evt));
+-        CL_CHECK(clReleaseEvent(evt));
++        convert_blocks(queue, kernel, tensor);
+         CL_CHECK(clReleaseMemObject(data_device));
+ 
+         tensor->extra  = extra;
+@@ -2419,13 +2384,7 @@ void ggml_backend_opencl_buffer_set_tensor(ggml_backend_buffer_t buffer, ggml_te
+         CL_CHECK(clSetKernelArg(kernel, 6, sizeof(cl_uchar), &mask_0F));
+         CL_CHECK(clSetKernelArg(kernel, 7, sizeof(cl_uchar), &mask_F0));
+ 
+-        size_t global_work_size[] = {(size_t)ggml_nelements(tensor)/ggml_blck_size(tensor->type), 1, 1};
+-        size_t local_work_size[] = {64, 1, 1};
+-
+-        cl_event evt;
+-        CL_CHECK(clEnqueueNDRangeKernel(queue, kernel, 3, NULL, global_work_size, local_work_size, 0, NULL, &evt));
+-        CL_CHECK(clWaitForEvents(1, &evt));
+-        CL_CHECK(clReleaseEvent(evt));
++        convert_blocks(queue, kernel, tensor);
+         CL_CHECK(clReleaseMemObject(data_device));
+ 
+         extra->size_q  = size_q;

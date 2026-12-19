@@ -1,0 +1,3 @@
+opencl: avoid a zero broadcast divisor in MUL_MAT_ID
+
+Assisted-by: Codex

@@ -1,5 +1,82 @@
 # X2 OpenCL work plan
 
+## Active backlog · December 19, 2026
+
+The next decision is whether a device can shorten time to first text without compromising the CPU continuation. Start with the two accuracy failures, then profile, tune and compare against the faster CPU control. Work below can proceed during upstream review. Earlier plans and outcomes follow this tracker.
+
+[First eight-step traces](results/handoff/README.md) reproduced both discrepancies. CPU state round trips matched at all 24 checkpoints. Both OpenCL builds changed the top token at step 7. Keep current routing limits and inspect layer outputs next.
+
+### Upstream queue and monitoring
+
+[Q4_K #35252](https://github.com/ggml-org/llama.cpp/pull/35252) was open with one approval and another review required at the last manual check on December 19. On the lab machine the enabled user timer `x2-argsort-35252.timer` checks GitHub every 30 minutes while the user manager is running. Inspect it with `systemctl --user list-timers x2-argsort-35252.timer` and `journalctl --user -u x2-argsort-35252.service -n 15`.
+
+Only the previously approved argsort submission is automatic on merge. Its watcher verifies the author, revision, upstream rules, duplicate work and patch digest. It stops after submission or when a manual decision is necessary, including closure without merge. Check the result before taking another action. Review and authorize each later submission separately. Queue [repacking before MoE](submissions/README.md) because an upload failure can block the expert test.
+
+### Accuracy and correctness
+
+| ID | Work | Evidence required |
+|---|---|---|
+| 1 | In progress · localize the OpenCL 2K mismatch | Compare baseline and tile48 with CPU on the same history. Capture eight steps, the CPU state round trip, normalized mean squared error (NMSE), top token and probability distance. Retain the original NMSE limit of 0.001. |
+| 2 | In progress · investigate Hexagon 16K | Reproduce FP16 matrix operations with CPU attention. Compare the first eight continuations with a CPU round trip. Repeat with different documents at 16K and 32K before changing routing. |
+| 3 | Trace layer differences | Compare matched CPU and device activations and KV entries. Locate the first divergent layer and operation, then reduce it to an operation test. |
+| 4 | Verify subgroup widths | Record actual subgroup count and width across kernels, local sizes and prompt shapes. Reject unsupported dispatches safely. |
+| 5 | Expand regression coverage | Sweep code, documents and reasoning prompts, multiple seeds, lengths and quantizations. Keep unsupported cases separate from failures. |
+
+### Performance
+
+| ID | Work | Evidence required |
+|---|---|---|
+| 6 | Optimize Q4_0 | Compare matched pp2048 runs against 488 and 606 tokens/s. Target 700 with passing accuracy checks and no decode regression. |
+| 7 | Profile bandwidth and compute | Measure sustained GPU reads, copies and matrix throughput. Compare with CPU and quantify time in the hottest kernels. Label estimates separately from hardware counters. |
+| 8 | Tune flash attention | Benchmark long-context attention against existing generic and applicable upstream kernels. Check reference outputs and placement. |
+| 9 | Reduce launch overhead | Measure queue and execution times at small batch sizes. Test safe fusion or batching on the largest contributor. |
+| 10 | Analyze Q4_K and Q6_K | Profile repacking and matrix operations separately, including tail rows. Validate larger models against CPU before accepting changes. |
+| 11 | Measure sustained behavior | Loop matched workloads after warmup. Record frequency, temperature, power source, elapsed time and rate decay. |
+
+### Candidate contributions
+
+For each candidate, check current upstream and related work, isolate a reproducible failure, test before and after on the same revision, and document any untested device paths. Keep experimental overrides out of upstream patches.
+
+| ID | Candidate | Next check |
+|---|---|---|
+| 12 | Subgroup detection | Compare extension strings, core OpenCL C features and reported limits. Include a negative device case. |
+| 13 | Shuffle fallback | Preserve Qualcomm intrinsics when available. Test Khronos-only and unavailable paths. |
+| 14 | Driver detection | Separate runtime capabilities from the Adreno device name and verify selection with Mesa and vendor evidence. |
+| 15 | Subgroup validation | Use item 4 to design a per-kernel check and safe fallback for incompatible widths. |
+| 16 | ARM SVE flash attention | Compare the local 6.65x result with [#33924](https://github.com/ggml-org/llama.cpp/pull/33924) and [#21958](https://github.com/ggml-org/llama.cpp/pull/21958). Check tail columns and avoid duplicating ongoing work. |
+| 17 | Hybrid OpenCL execution | Revisit the scheduler prototype, including CPU repacking, repeated tensor writes and transfer overhead. Require verified placement and a measured end-to-end benefit. |
+
+### Model experiments
+
+| ID | Work | Evidence required |
+|---|---|---|
+| 18 | Qwen4 35B A3B | Compare expert placement and prefill at matched quantization. Trace actual routed operations and measure CPU generation. |
+| 19 | Nemotron Cascade 3 | Expand the two-layer GPU expert check to more layers and token histories. Compare logits, memory and speed with CPU. |
+| 20 | Hexagon prefill and CPU decode | Validate longer histories and file-based service handoffs after item 2. Keep the current opt-in limit until validated. |
+| 21 | OpenCL prefill and CPU decode | Include export, import and first generated tokens. Find the crossover against tuned CPU or report none. |
+| 22 | Four-backend comparison | Re-run CPU, Vulkan, OpenCL and Hexagon on identical tokens and weights. Publish paired medians, variation, first-text latency, decode, accuracy and actual placement. |
+| 23 | Capacity | Increase model size and context separately. Track resident and shared allocations, stop with headroom and document the last stable configuration. |
+| 24 | Energy | Integrate measured power over matched prefill and decode runs. Report joules/token and tokens/watt with sampling method, idle baseline and sensor limitations. |
+
+### Project and community
+
+| ID | Work | Deliverable |
+|---|---|---|
+| 25 | [Three fixes published in the lab](submissions/README.md) | Include independent patches, proposed PR text, compiler logs, CPU comparisons, model traces and reproduction steps. |
+| 26 | Automate upstream compatibility checks | Record the clean master SHA, build, device enumeration, kernel compilation and targeted operation results separately from patched runs. |
+| 27 | Build a live dashboard | Read validated benchmark artifacts, show timestamps, revisions, device placement, errors and unsupported cases. |
+| 28 | Reduce confirmed Mesa failures | Reproduce outside llama.cpp with a minimal OpenCL program, device details and expected behavior before filing any driver issue. |
+| 29 | Document a clean install | Rehearse the native Linux loader, isolated Rusticl, capability probe, build and rollback on a clean environment. |
+
+### Execution order
+
+1. Run items 1 and 2 first. Use items 3–5 to narrow the failures and verify any changes.
+2. Measure item 7 before tuning item 6. Use the results to prioritize items 8–11.
+3. Prepare items 12–14 alongside upstream review. Recheck evidence before progressing items 15–17.
+4. Refresh item 22 using the model, handoff, memory and energy controls in items 18–24. Publish verified results through items 25–29.
+
+## Original work plan
+
 1. Recheck a clean upstream revision, audit overlapping contributions, test the address-space fix and conservative subgroup eligibility before dispatch. Keep submissions separate from local experiments.
 2. Profile prefill, tune the hot kernels, compare matched CPU, Vulkan and OpenCL through 8192 tokens. Report measured rates against the 700 tokens/s goal.
 3. Select the prefill device from measured prompt length, test state transfer and multi-turn generation, measure first-token latency and memory, and evaluate server integration.
