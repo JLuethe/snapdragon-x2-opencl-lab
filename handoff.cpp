@@ -1,0 +1,125 @@
+#include "llama.h"
+#include "ggml-backend.h"
+#include <algorithm>
+#include <chrono>
+#include <cmath>
+#include <cstdio>
+#include <fstream>
+#include <stdexcept>
+#include <vector>
+#include <unistd.h>
+
+using clock_type = std::chrono::steady_clock;
+static double elapsed(clock_type::time_point start) {
+    return std::chrono::duration<double, std::milli>(clock_type::now()-start).count();
+}
+static void check(bool ok) {
+    if (!ok) throw std::runtime_error("llama.cpp operation failed");
+}
+struct run {
+    llama_model *model;
+    llama_context *ctx;
+    llama_batch_ext *batch;
+    int vocab;
+    run(const char *path, ggml_backend_dev_t dev) {
+        ggml_backend_dev_t devices[] = {dev, nullptr};
+        auto m = llama_model_default_params();
+        m.devices = devices;
+        m.n_gpu_layers = dev ? 99 : 0;
+        model = llama_model_load_from_file(path, m);
+        check(model);
+        auto c = llama_context_default_params();
+        c.n_ctx = 4096;
+        c.n_batch = 2048;
+        c.n_threads = c.n_threads_batch = 12;
+        c.offload_kqv = c.op_offload = dev != nullptr;
+        c.flash_attn_type = LLAMA_FLASH_ATTN_TYPE_ENABLED;
+        ctx = llama_init_from_model(model, c);
+        check(ctx);
+        batch = llama_batch_ext_init(ctx);
+        check(batch);
+        vocab = llama_vocab_n_tokens(llama_model_get_vocab(model));
+    }
+    ~run() {
+        llama_batch_ext_free(batch);
+        llama_free(ctx);
+        llama_model_free(model);
+    }
+    void clear() { llama_memory_clear(llama_get_memory(ctx), true); }
+    std::vector<float> eval(const std::vector<llama_token> &tokens, llama_pos p) {
+        llama_batch_ext_clear(batch);
+        int idx = -1;
+        for (auto t: tokens) {
+            idx = llama_batch_ext_add_token(batch, 0, t);
+            check(idx >= 0 && llama_batch_ext_set_pos(batch, idx, &p));
+            ++p;
+        }
+        check(llama_batch_ext_set_output_logits(batch, idx, true));
+        check(llama_process(ctx, LLAMA_PROCESS_TYPE_DECODE, batch) == 0);
+        auto logits = llama_get_logits_ith(ctx, -1);
+        check(logits);
+        return {logits, logits + vocab};
+    }
+};
+static int top(const std::vector<float> &v) {
+    return std::max_element(v.begin(), v.end()) - v.begin();
+}
+static double nmse(const std::vector<float> &a, const std::vector<float> &b) {
+    double error = 0, norm = 0;
+    check(a.size() == b.size());
+    for (size_t i=0; i<a.size(); i++) {
+        double delta = a[i]-b[i];
+        error += delta*delta;
+        norm += double(a[i])*a[i];
+    }
+    check(norm>0 && std::isfinite(error));
+    return error/norm;
+}
+int main(int argc, char **argv) {
+    if (argc != 2) return 2;
+    ggml_backend_load_all();
+    llama_backend_init();
+    auto dev = ggml_backend_dev_by_name("GPUOpenCL");
+    check(dev);
+    bool valid = true;
+    {
+        run cpu(argv[1], nullptr), gpu(argv[1], dev);
+        puts("tokens,round,cpu_ms,gpu_ms,transfer_ms,bytes,pp_nmse,pp_top_match,next_nmse,next_top_match,cpu_next_ms,hybrid_next_ms,rss_kib");
+        for (int n : {64, 512, 1024, 2048}) {
+            std::vector<llama_token> x(n);
+            for (int j=0; j<n; j++) x[j] = 100 + (j*73)%8000;
+            for (int r=0; r<4; r++) {
+                cpu.clear(); gpu.clear();
+                auto t = clock_type::now();
+                auto ref = cpu.eval(x, 0);
+                double host = elapsed(t);
+                auto id = top(ref);
+                t = clock_type::now();
+                auto next = cpu.eval({id}, n);
+                double decode = elapsed(t);
+                cpu.clear();
+                t = clock_type::now();
+                auto out = gpu.eval(x, 0);
+                double device = elapsed(t);
+                t = clock_type::now();
+                std::vector<uint8_t> state(llama_state_seq_get_size(gpu.ctx, 0));
+                check(!state.empty() && llama_state_seq_get_data(gpu.ctx, state.data(), state.size(), 0)==state.size());
+                check(llama_state_seq_set_data(cpu.ctx, state.data(), state.size(), 0)==state.size());
+                double transfer = elapsed(t);
+                t = clock_type::now();
+                auto restored = cpu.eval({id}, n);
+                double hybrid = elapsed(t);
+                double a = nmse(ref,out), b = nmse(next,restored);
+                valid &= a < 0.001 && b < 0.001;
+                long pages = 0, rss = 0;
+                std::ifstream("/proc/self/statm") >> pages >> rss;
+                printf("%d,%d,%.3f,%.3f,%.3f,%zu,%.9g,%d,%.9g,%d,%.3f,%.3f,%ld\n",
+                       n,r,host,device,transfer,state.size(),a,id==top(out),b,top(next)==top(restored),
+                       decode,hybrid,rss*sysconf(_SC_PAGESIZE)/1024);
+                fflush(stdout);
+            }
+        }
+    }
+    llama_backend_free();
+    return valid ? 0 : 1;
+}

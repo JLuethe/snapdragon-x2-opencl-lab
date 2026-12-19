@@ -27,10 +27,16 @@ static int q4(cl_context ctx, cl_device_id gpu, cl_command_queue q) {
     }
     cl_kernel k = clCreateKernel(p, "kernel_mul_mat_q4_0_f32", &err);
     CHECK(err);
-    size_t local = 64, groups = 0;
-    CHECK(clGetKernelSubGroupInfo(k, gpu, CL_KERNEL_SUB_GROUP_COUNT_FOR_NDRANGE,
-                                 sizeof local, &local, sizeof groups, &groups, NULL));
-    if (groups != 1) { fprintf(stderr, "Expected one subgroup, got %zu\n", groups); return 1; }
+    size_t local = 64;
+    for (size_t n = local; n <= 256; n *= 2) {
+        size_t groups = 0, width = 0;
+        CHECK(clGetKernelSubGroupInfo(k, gpu, CL_KERNEL_SUB_GROUP_COUNT_FOR_NDRANGE,
+                                     sizeof n, &n, sizeof groups, &groups, NULL));
+        CHECK(clGetKernelSubGroupInfo(k, gpu, CL_KERNEL_MAX_SUB_GROUP_SIZE_FOR_NDRANGE,
+                                     sizeof n, &n, sizeof width, &width, NULL));
+        printf("Q4_0 local=%zu max_subgroup=%zu subgroups=%zu\n", n, width, groups);
+        if (width != 64 || groups != n / 64) return 1;
+    }
 
     enum { rows = 2048, cols = 2048 };
     static unsigned char weights[rows][cols/32][18];

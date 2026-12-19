@@ -1,0 +1,9 @@
+0.00.443.379 I llama_prepare_model_devices: using device GPUOpenCL (Adreno (TM) X2-90) (unknown id) - 22804 MiB free
+0.00.517.077 I load_tensors: offloaded 17/17 layers to GPU
+0.00.518.320 I resolve_fused_ops: Flash Attention enabled
+0.00.557.560 I llama_prepare_model_devices: using device GPUOpenCL (Adreno (TM) X2-90) (unknown id) - 22804 MiB free
+0.10.212.217 I load_tensors: offloaded 17/17 layers to GPU
+0.10.212.221 I load_tensors:       OpenCL model buffer size =   729.80 MiB
+0.10.673.972 I resolve_fused_ops: Flash Attention enabled
+0.10.678.527 I generate: n_ctx = 512, n_batch = 2048, n_predict = 24, n_keep = 1
+0.10.711.336 I ggml_opencl: lazy-compiling flash_attn prepass for DK=64 DV=64

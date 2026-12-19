@@ -1,0 +1,19 @@
+run,commit,backend,model,threads,ngl,cpu_moe,repack,fa,pp,tg,depth,trial,tokens_per_second
+raw-prefill,5ceda6d,OpenCL,llama 1B Q4_0,12,0,0,False,1,512,0,0,1,299.058
+raw-prefill,5ceda6d,OpenCL,llama 1B Q4_0,12,0,0,False,1,512,0,0,2,315.886
+raw-prefill,5ceda6d,OpenCL,llama 1B Q4_0,12,0,0,False,1,2048,0,0,1,294.896
+raw-prefill,5ceda6d,OpenCL,llama 1B Q4_0,12,0,0,False,1,2048,0,0,2,303.364
+raw-prefill,5ceda6d,OpenCL,llama 1B Q4_0,12,0,0,False,1,0,16,0,1,174.119
+raw-prefill,5ceda6d,OpenCL,llama 1B Q4_0,12,0,0,False,1,0,16,0,2,177.761
+raw-cpu,5ceda6d,CPU,llama 1B Q4_0,12,0,0,False,1,512,0,0,1,509.651
+raw-cpu,5ceda6d,CPU,llama 1B Q4_0,12,0,0,False,1,512,0,0,2,485.238
+raw-cpu,5ceda6d,CPU,llama 1B Q4_0,12,0,0,False,1,2048,0,0,1,269.1
+raw-cpu,5ceda6d,CPU,llama 1B Q4_0,12,0,0,False,1,2048,0,0,2,267.512
+raw-cpu,5ceda6d,CPU,llama 1B Q4_0,12,0,0,False,1,0,16,0,1,170.577
+raw-cpu,5ceda6d,CPU,llama 1B Q4_0,12,0,0,False,1,0,16,0,2,171.016
+raw-vk0,5ceda6d,Vulkan,llama 1B Q4_0,12,0,0,False,1,512,0,0,1,648.291
+raw-vk0,5ceda6d,Vulkan,llama 1B Q4_0,12,0,0,False,1,512,0,0,2,676.018
+raw-vk0,5ceda6d,Vulkan,llama 1B Q4_0,12,0,0,False,1,2048,0,0,1,603.858
+raw-vk0,5ceda6d,Vulkan,llama 1B Q4_0,12,0,0,False,1,2048,0,0,2,601.603
+raw-vk0,5ceda6d,Vulkan,llama 1B Q4_0,12,0,0,False,1,0,16,0,1,171.065
+raw-vk0,5ceda6d,Vulkan,llama 1B Q4_0,12,0,0,False,1,0,16,0,2,171.808

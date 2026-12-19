@@ -1,0 +1,7 @@
+run,commit,backend,model,threads,ngl,cpu_moe,repack,fa,pp,tg,depth,trial,tokens_per_second
+decode-x2,5ceda6d,OpenCL,llama 1B Q4_0,12,99,0,True,1,0,64,0,1,60.9585
+decode-x2,5ceda6d,OpenCL,llama 1B Q4_0,12,99,0,True,1,0,64,0,2,60.8576
+decode-x2,5ceda6d,OpenCL,llama 1B Q4_0,12,99,0,True,1,0,64,0,3,61.3636
+decode-q6-rows,5ceda6d,OpenCL,llama 1B Q4_0,12,99,0,True,1,0,64,0,1,63.8254
+decode-q6-rows,5ceda6d,OpenCL,llama 1B Q4_0,12,99,0,True,1,0,64,0,2,63.4277
+decode-q6-rows,5ceda6d,OpenCL,llama 1B Q4_0,12,99,0,True,1,0,64,0,3,63.5272

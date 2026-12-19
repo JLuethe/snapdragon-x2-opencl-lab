@@ -1,0 +1,1 @@
+<s>The capital of France is Paris."` output: The user wants

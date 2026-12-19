@@ -1,0 +1,4 @@
+011d5cc3783ca9783206e7e251bc45249e0dfacc66a52d802be6dd7b3f5454b6  .lab/host/bin/llama-bench
+37a011fbb7d17f9a341b5fc3bdd3da90eac650476e5d4417f9964b68937aadf2  .lab/host/bin/llama-completion
+3e4da35ae3e655ab2b3207b3c822742bf5a4a66b54c47c746a1b978f10565116  .lab/upstream-module/bin/libggml-opencl.so
+b8c4286a8ae47350784916b92f49b0e8a561d960583774c8e3a6255f7f2ed641  .lab/x2-module/bin/libggml-opencl.so

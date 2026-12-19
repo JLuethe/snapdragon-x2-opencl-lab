@@ -1,0 +1,12 @@
+--- a/ggml/src/ggml-opencl/ops/mul_mat_id.cpp
++++ b/ggml/src/ggml-opencl/ops/mul_mat_id.cpp
+@@ -894,7 +894,8 @@
+ 
+     GGML_UNUSED(ne2);
+ 
+-    const int r2 = ne12/ne02;
++    // Expert selection already offsets the weights. Avoid a zero broadcast divisor for short batches.
++    const int r2 = std::max(1, ne12/ne02);
+     const int r3 = ne13/ne03;
+     const int dst_rows = ne20*ne21; // ne20 = n_used_experts, ne21 = n_rows
+ 

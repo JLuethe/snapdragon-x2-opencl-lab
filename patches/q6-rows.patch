@@ -1,0 +1,22 @@
+--- a/ggml/src/ggml-opencl/ops/mul_mat.cpp
++++ b/ggml/src/ggml-opencl/ops/mul_mat.cpp
+@@ -5859,7 +5859,7 @@
+     } else if (backend_ctx->gpu_family == ADRENO) {
+         nth0 = 64;
+         nth1 = 2;
+-        ndst = 16;
++        ndst = 4;
+     } else {
+         GGML_ASSERT(false && "TODO: Unknown GPU");
+     }
+--- a/ggml/src/ggml-opencl/kernels/mul_mv_q6_k_f32_flat.cl
++++ b/ggml/src/ggml-opencl/kernels/mul_mv_q6_k_f32_flat.cl
+@@ -124,7 +124,7 @@
+ #define N_SIMDGROUP 2
+ #define N_SIMDWIDTH 16
+ #elif defined (ADRENO_GPU)
+-#define N_DST 16
++#define N_DST 4
+ #define N_SIMDGROUP 2
+ #define N_SIMDWIDTH 64
+ #endif

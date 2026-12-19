@@ -48,7 +48,7 @@ index 5cde55c..111d8e8 100644
  #define MUL_MAT_F16_F32_L4_DR_LS_R2_MAX 8
  
  #ifdef ADRENO_GPU
-+#if !defined(cl_khr_subgroup_shuffle)
++#if defined(cl_qcom_subgroup_shuffle)
  #pragma OPENCL EXTENSION cl_qcom_subgroup_shuffle : enable
  #define sub_group_shuffle_xor(val, mask) qcom_sub_group_shuffle_xor((val), (mask), CLK_SUB_GROUP_SHUFFLE_WIDTH_WAVE_SIZE_QCOM, 0.0f)
 +#endif

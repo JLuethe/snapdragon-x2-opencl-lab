@@ -2,7 +2,48 @@
 
 Can the Zenbook A16's Adreno X2-90 beat Oryon for local LLMs under native Linux?
 
-![OpenCL and Vulkan on Snapdragon X2](opencl-vulkan-x2.png)
+![OpenCL and Vulkan on Snapdragon X2](opencl-vulkan-whiteboard.png)
+
+On Llama 3.2 1B Q4_0, the patched OpenCL backend processed 2,048-token prompts at **465 tokens/s**, ahead of CPU (360) and behind Vulkan (673). CPU won at 512 tokens and during short generation. See [measurements, correctness tests and limitations](FINDINGS.md).
+
+## Stock application compatibility
+
+Tested [llama.cpp 5ceda6d](https://github.com/ggml-org/llama.cpp/tree/5ceda6dfc410503d493fb303e9ddb72e0b4ef6f5) with the same unmodified llama-completion and llama-bench programs throughout.
+The host build links CPU support and loads a separate OpenCL module via GGML_BACKEND_PATH.
+
+| Module | X2-90 result |
+|---|---|
+| [Upstream OpenCL](results/modules/upstream.devices) | Loads, then rejects the device at subgroup detection |
+| [Experimental X2 OpenCL](results/modules/placement.txt) | 17/17 layers offloaded, 729.80 MiB GPU model buffer, flash attention enabled automatically |
+
+The application source stays clean. The X2 module still requires the lab's backend patches.
+The build extracts a disposable copy under .lab/x2-src and applies only the ggml-opencl parts of
+the patches. Both modules use generic kernels. Rebuild the modules with the matching host revision.
+
+On the lab machine, with the dependencies listed below, run from this checkout:
+
+```bash
+./setup.sh --runtime-only
+./stock-build.sh
+./stock-run upstream llama-bench --list-devices
+./stock-run x2 llama-bench --list-devices
+./stock-check.sh /absolute/path/to/Llama-3.2-1B-Instruct-Q4_0.gguf
+```
+
+The check treats rejection by the upstream module as a recorded limitation. A successful
+check requires the X2 module to offload all layers and match the greedy CPU completion.
+Set STOCK_ONLY=1 for a strict check that fails when upstream rejects the device.
+Use FA=off to repeat with flash attention disabled. The [CPU](results/modules/cpu.txt) and
+[X2](results/modules/x2.txt) outputs matched on one 24-token completion in both modes.
+This small check cannot validate every kernel or subgroup width.
+
+With flash attention on, 12 threads pinned to CPUs 6–17, three repetitions of pp64 and tg16
+on Llama 3.2 1B Instruct Q4_0 gave these means in tokens/s.
+
+| Placement | pp64 | tg16 |
+|---|---:|---:|
+| [CPU](results/modules/cpu.json) | 1685.39 | 174.86 |
+| [X2 module](results/modules/x2.json) | 361.75 | 60.01 |
 
 ## Bring-up on 19 December 2026
 
@@ -25,7 +66,7 @@ The reported 23.27 GiB is a driver limit on shared memory. The lab uses no propr
    flash attention here to match the smoke test. Other kernels may assume a subgroup width
    the driver does not guarantee. Rusticl warns about the distro libclc. Validate each workload.
 
-## Reproduce
+## Reproduce the original patched build
 
 From a clean checkout on the tested Omarchy ARM64 system with pacman, ocl-icd, bubblewrap,
 bsdtar, curl, Git, CMake, GCC and Make. Setup uses current pacman metadata and checks SHA-256.
@@ -63,7 +104,7 @@ Reviewed the 33 visible repository listings and focused on the local hardware pr
 | [#35161](https://github.com/ggml-org/llama.cpp/pull/35161) | Windows ARM, Gemma 4 31B QAT Q4_0 MTP, n_max 6, p_min 0 | 9 agentic prompts, ~1.58x |
 | [#30181](https://github.com/ggml-org/llama.cpp/pull/30181) | Qwen3.5 35B A3B Q4_K_M | pp512 606 to 641, tg64 flat |
 
-These are external targets. The original vendor kernels and models have not been reproduced here.
+The [Linux adaptation of #34503](FINDINGS.md) improved 3B decode by 59.5% over the patched baseline. The two other workloads require vendor features missing here.
 Compare matched CPU, Vulkan, OpenCL and Hexagon builds with fixed affinity, randomized pairs,
 first text, output checks, peak memory and 512/pp + 128/tg. Test one layer before scaling.
 Measure CPU experts separately from GPU prefill with CPU decode, including KV handoff time.

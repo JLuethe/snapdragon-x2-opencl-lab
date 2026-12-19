@@ -1,0 +1,15 @@
+placement-cascade
+node # 19 (   MUL_MAT):              node_19 (  40K) [  CPU         ]
+node #2282 (   MUL_MAT):        result_output ( 512K) [OpenC         ] output.weight
+node # 78 (MUL_MAT_ID):         ffn_moe_up-1 (  43K) [  CPU         ]
+placement-inkling
+node # 26 (   MUL_MAT):              node_26 (   4K) [  CPU         ]
+node #10384 (   MUL_MAT):           node_10384 ( 785K) [OpenC         ] output.weight
+node #124 (MUL_MAT_ID):    ffn_moe_gate_up-0 (  72K) [  CPU         ]
+placement-qwen
+node # 12 (   MUL_MAT):              node_12 (   1K) [  CPU         ]
+node #5418 (   MUL_MAT):        result_output ( 970K) [OpenC         ] output.weight
+node #108 (MUL_MAT_ID):       ffn_moe_gate-0 (  16K) [  CPU         ]
+prefill
+node #  6 (   MUL_MAT):               Qcur-0 (   8K) [  CPU         ]
+node #  6 (   MUL_MAT):               Qcur-0 (   4M) [OpenC         ]

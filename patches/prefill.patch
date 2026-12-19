@@ -1,0 +1,78 @@
+--- a/ggml/src/ggml-opencl/ggml-opencl.cpp
++++ b/ggml/src/ggml-opencl/ggml-opencl.cpp
+@@ -2514,6 +2514,14 @@
+     return backend_ctx0->context == backend_ctx1->context;
+ }
+ 
++// Lab prototype. The scheduler checks supports_op first.
++static bool ggml_backend_opencl_device_offload_op(ggml_backend_dev_t dev, const ggml_tensor * op) {
++    GGML_UNUSED(dev);
++    return op->op == GGML_OP_MUL_MAT && op->src[0]->type == GGML_TYPE_Q4_0 &&
++        op->src[1]->type == GGML_TYPE_F32 && op->src[1]->ne[1] >= 128 &&
++        op->src[0]->ne[2] == 1 && op->src[0]->ne[3] == 1 && ggml_is_contiguous(op->src[0]);
++}
++
+ struct ggml_backend_device_i ggml_backend_opencl_device_i = {
+     /* .get_name             = */ ggml_backend_opencl_device_get_name,
+     /* .get_description      = */ ggml_backend_opencl_device_get_description,
+@@ -2526,7 +2534,7 @@
+     /* .buffer_from_host_ptr = */ ggml_backend_opencl_device_buffer_from_ptr,
+     /* .supports_op          = */ ggml_backend_opencl_device_supports_op,
+     /* .supports_buft        = */ ggml_backend_opencl_device_supports_buft,
+-    /* .offload_op           = */ NULL,
++    /* .offload_op           = */ ggml_backend_opencl_device_offload_op,
+     /* .event_new            = */ NULL,
+     /* .event_free           = */ NULL,
+     /* .event_synchronize    = */ NULL,
+--- a/ggml/src/ggml-opencl/repack.cpp
++++ b/ggml/src/ggml-opencl/repack.cpp
+@@ -1060,7 +1060,9 @@
+ 
+         // Allocate the new extra and create aliases from the original.
+         ggml_backend_opencl_buffer_context * ctx = (ggml_backend_opencl_buffer_context *) buffer->context;
+-        ggml_tensor_extra_cl_q4_0 * extra = ctx->ggml_opencl_alloc_temp_tensor_extra_q4_0();
++        const bool reuse = ctx->q4_0_soa_tensors.count(tensor) != 0;
++        ggml_tensor_extra_cl_q4_0 * extra = reuse ? (ggml_tensor_extra_cl_q4_0 *) tensor->extra :
++            ctx->ggml_opencl_alloc_temp_tensor_extra_q4_0();
+ 
+         size_t size_d = ggml_nelements(tensor)/ggml_blck_size(tensor->type)*sizeof(ggml_fp16_t);
+         size_t size_q = ggml_nelements(tensor)/ggml_blck_size(tensor->type)*ggml_blck_size(tensor->type)/2;
+@@ -1090,21 +1092,23 @@
+         // The original tensor memory is divided into scales and quants, i.e.,
+         // we first store scales, then quants.
+         // Create subbuffer for scales.
+-        region.origin = align_to(extra_orig->offset + tensor->view_offs + offset, backend_ctx->alignment);
+-        region.size = size_d;
+-        extra->d = clCreateSubBuffer(
+-            extra_orig->data_device, CL_MEM_READ_WRITE,
+-            CL_BUFFER_CREATE_TYPE_REGION, &region, &err);
+-        CL_CHECK(err);
+-        auto previous_origin = region.origin;
+-
+-        // Create subbuffer for quants.
+-        region.origin = align_to(previous_origin + size_d, backend_ctx->alignment);
+-        region.size = size_q;
+-        extra->q = clCreateSubBuffer(
+-            extra_orig->data_device, CL_MEM_READ_WRITE,
+-            CL_BUFFER_CREATE_TYPE_REGION, &region, &err);
+-        CL_CHECK(err);
++        if (!reuse) {
++            region.origin = align_to(extra_orig->offset + tensor->view_offs + offset, backend_ctx->alignment);
++            region.size = size_d;
++            extra->d = clCreateSubBuffer(
++                extra_orig->data_device, CL_MEM_READ_WRITE,
++                CL_BUFFER_CREATE_TYPE_REGION, &region, &err);
++            CL_CHECK(err);
++            auto previous_origin = region.origin;
++
++            // Create subbuffer for quants.
++            region.origin = align_to(previous_origin + size_d, backend_ctx->alignment);
++            region.size = size_q;
++            extra->q = clCreateSubBuffer(
++                extra_orig->data_device, CL_MEM_READ_WRITE,
++                CL_BUFFER_CREATE_TYPE_REGION, &region, &err);
++            CL_CHECK(err);
++        }
+ 
+ #ifdef GGML_OPENCL_USE_ADRENO_KERNELS
+         // Adreno moe q4_0 kernel needs special transpose and unshuffling
