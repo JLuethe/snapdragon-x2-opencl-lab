@@ -1,0 +1,2 @@
+  GPUOpenCL: Adreno (TM) X2-90 (23828 MiB, 22804 MiB free)
+ggml_opencl: incompatible Rusticl subgroup configuration, declining GPU

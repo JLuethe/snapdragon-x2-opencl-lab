@@ -1,0 +1,75 @@
+large-htp-cascade-2
+load_tensors: offloading output layer to GPU
+load_tensors: offloading 1 repeating layers to GPU
+load_tensors: offloaded 2/53 layers to GPU
+load_tensors:         HTP0 model buffer size =  1440.74 MiB
+1864 FLASH_ATTN node_1864 CPU
+2242 MUL_MAT ffn_moe_logits-51 HTP0
+2256 MUL_MAT_ID ffn_moe_up-51 HTP0
+2259 MUL_MAT_ID ffn_moe_down-51 HTP0
+2272 MUL_MAT ffn_up-51 HTP0
+2275 MUL_MAT ffn_shexp-51 HTP0
+2282 MUL_MAT result_output HTP0
+large-htp-cascade
+load_tensors: offloading output layer to GPU
+load_tensors: offloading 0 repeating layers to GPU
+load_tensors: offloaded 1/53 layers to GPU
+load_tensors:         HTP0 model buffer size =   357.01 MiB
+1864 FLASH_ATTN node_1864 CPU
+2242 MUL_MAT ffn_moe_logits-51 CPU
+2256 MUL_MAT_ID ffn_moe_up-51 CPU
+2259 MUL_MAT_ID ffn_moe_down-51 CPU
+2282 MUL_MAT result_output HTP0
+large-htp-qwen-2
+load_tensors: offloading output layer to GPU
+load_tensors: offloading 1 repeating layers to GPU
+load_tensors: offloaded 2/42 layers to GPU
+load_tensors:         HTP0 model buffer size =   428.75 MiB
+5298 FLASH_ATTN node_5298 CPU
+5325 MUL_MAT ffn_moe_logits-39 CPU
+5337 MUL_MAT_ID ffn_moe_gate-39 CPU
+5338 MUL_MAT_ID ffn_moe_up-39 CPU
+5340 MUL_MAT_ID ffn_moe_down-39 CPU
+5373 MUL_MAT node_5373 HTP0
+5376 MUL_MAT hc_gate HTP0
+5389 MUL_MAT result_output HTP0
+large-htp-qwen-3
+load_tensors: offloading output layer to GPU
+load_tensors: offloading 2 repeating layers to GPU
+load_tensors: offloaded 3/42 layers to GPU
+load_tensors:         HTP0 model buffer size =   632.60 MiB
+5231 MUL_MAT node_5231 HTP0
+5235 MUL_MAT hc_gate-39 HTP0
+5238 MUL_MAT indexer_k_raw-39 HTP0
+5263 MUL_MAT Qcur_full-39 HTP0
+5268 MUL_MAT Vcur-39 HTP0
+5270 MUL_MAT Kcur-39 HTP0
+5286 MUL_MAT node_5286 HTP0
+5298 FLASH_ATTN node_5298 HTP0
+5304 MUL_MAT attn_output-39 HTP0
+5318 MUL_MAT node_5318 HTP0
+5322 MUL_MAT hc_gate-39 HTP0
+5325 MUL_MAT ffn_moe_logits-39 HTP0
+5337 MUL_MAT_ID ffn_moe_gate-39 CPU
+5338 MUL_MAT_ID ffn_moe_up-39 CPU
+5340 MUL_MAT_ID ffn_moe_down-39 HTP0
+5357 MUL_MAT ffn_gate-39 HTP0
+5358 MUL_MAT ffn_up-39 HTP0
+5360 MUL_MAT ffn_shexp-39 HTP0
+5361 MUL_MAT shared_expert_gate-3 HTP0
+5373 MUL_MAT node_5373 HTP0
+5376 MUL_MAT hc_gate HTP0
+5389 MUL_MAT result_output HTP0
+large-htp-qwen
+load_tensors: offloading output layer to GPU
+load_tensors: offloading 0 repeating layers to GPU
+load_tensors: offloaded 1/42 layers to GPU
+load_tensors:         HTP0 model buffer size =   428.75 MiB
+5298 FLASH_ATTN node_5298 CPU
+5325 MUL_MAT ffn_moe_logits-39 CPU
+5337 MUL_MAT_ID ffn_moe_gate-39 CPU
+5338 MUL_MAT_ID ffn_moe_up-39 CPU
+5340 MUL_MAT_ID ffn_moe_down-39 CPU
+5373 MUL_MAT node_5373 HTP0
+5376 MUL_MAT hc_gate HTP0
+5389 MUL_MAT result_output HTP0

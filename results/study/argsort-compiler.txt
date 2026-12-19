@@ -1,0 +1,13 @@
+Adreno (TM) X2-90, generic address space 0
+input.cl:6:26: warning: unsupported OpenCL extension 'cl_khr_subgroups' - ignoring
+    6 | #pragma OPENCL EXTENSION cl_khr_subgroups : enable
+      |                          ^
+input.cl:46:10: error: incompatible pointer types assigning to '__global float *__private' from '__global char *'
+   46 |     src0 = (global char  *)((global char *)src0 + offset0);
+      |          ^ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+input.cl:47:10: error: incompatible pointer types assigning to '__global int *__private' from '__global float *'
+   47 |     dst  = (global float *)((global char *)dst  + offsetd);
+      |          ^ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+Error executing LLVM compilation action.
+
+fixed kernel created

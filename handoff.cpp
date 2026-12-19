@@ -4,8 +4,10 @@
 #include <chrono>
 #include <cmath>
 #include <cstdio>
+#include <cstdlib>
 #include <fstream>
 #include <stdexcept>
+#include <string>
 #include <vector>
 #include <unistd.h>
 
@@ -76,18 +78,34 @@ static double nmse(const std::vector<float> &a, const std::vector<float> &b) {
     return error/norm;
 }
 int main(int argc, char **argv) {
-    if (argc != 2) return 2;
-    ggml_backend_load_all();
+    if (argc != 2 && argc != 4) return 2;
+    if (const char * path = std::getenv("LAB_BACKEND_DIR")) {
+        ggml_backend_load_all_from_path(path);
+    } else {
+        ggml_backend_load_all();
+    }
     llama_backend_init();
-    auto dev = ggml_backend_dev_by_name("GPUOpenCL");
-    check(dev);
+    const bool control = argc == 4 && std::string(argv[2]) == "cpu-control";
+    auto dev = control ? nullptr : ggml_backend_dev_by_name(argc == 4 ? argv[2] : "GPUOpenCL");
+    check(control || dev);
     bool valid = true;
     {
         run cpu(argv[1], nullptr), gpu(argv[1], dev);
         puts("tokens,round,cpu_ms,gpu_ms,transfer_ms,bytes,pp_nmse,pp_top_match,next_nmse,next_top_match,cpu_next_ms,hybrid_next_ms,rss_kib");
+        std::ifstream prompts;
+        if (argc == 4) {
+            prompts.open(argv[3]);
+            check(prompts.good());
+        }
         for (int n : {64, 512, 1024, 2048}) {
             std::vector<llama_token> x(n);
-            for (int j=0; j<n; j++) x[j] = 100 + (j*73)%8000;
+            for (int j=0; j<n; j++) {
+                if (argc == 4) {
+                    check(bool(prompts >> x[j]) && x[j] >= 0 && x[j] < cpu.vocab);
+                } else {
+                    x[j] = 100 + (j*73)%8000;
+                }
+            }
             for (int r=0; r<4; r++) {
                 cpu.clear(); gpu.clear();
                 auto t = clock_type::now();

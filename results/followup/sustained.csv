@@ -1,0 +1,17 @@
+run,commit,backend,model,threads,ngl,cpu_moe,repack,fa,pp,tg,depth,trial,tokens_per_second
+sustained-x2,5ceda6d,OpenCL,llama 1B Q4_0,12,99,0,True,1,2048,0,0,1,442.801
+sustained-x2,5ceda6d,OpenCL,llama 1B Q4_0,12,99,0,True,1,2048,0,0,2,475.785
+sustained-x2,5ceda6d,OpenCL,llama 1B Q4_0,12,99,0,True,1,2048,0,0,3,459.327
+sustained-x2,5ceda6d,OpenCL,llama 1B Q4_0,12,99,0,True,1,2048,0,0,4,472.567
+sustained-x2,5ceda6d,OpenCL,llama 1B Q4_0,12,99,0,True,1,2048,0,0,5,468.584
+sustained-x2,5ceda6d,OpenCL,llama 1B Q4_0,12,99,0,True,1,2048,0,0,6,464.31
+sustained-x2,5ceda6d,OpenCL,llama 1B Q4_0,12,99,0,True,1,2048,0,0,7,453.047
+sustained-x2,5ceda6d,OpenCL,llama 1B Q4_0,12,99,0,True,1,2048,0,0,8,427.271
+sustained-x2,5ceda6d,OpenCL,llama 1B Q4_0,12,99,0,True,1,2048,0,0,9,442.323
+sustained-x2,5ceda6d,OpenCL,llama 1B Q4_0,12,99,0,True,1,2048,0,0,10,461.73
+sustained-x2,5ceda6d,OpenCL,llama 1B Q4_0,12,99,0,True,1,2048,0,0,11,459.377
+sustained-x2,5ceda6d,OpenCL,llama 1B Q4_0,12,99,0,True,1,2048,0,0,12,473.07
+sustained-x2,5ceda6d,OpenCL,llama 1B Q4_0,12,99,0,True,1,2048,0,0,13,455.585
+sustained-x2,5ceda6d,OpenCL,llama 1B Q4_0,12,99,0,True,1,2048,0,0,14,481.88
+sustained-x2,5ceda6d,OpenCL,llama 1B Q4_0,12,99,0,True,1,2048,0,0,15,431.36
+sustained-x2,5ceda6d,OpenCL,llama 1B Q4_0,12,99,0,True,1,2048,0,0,16,470.376

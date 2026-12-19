@@ -1,0 +1,14 @@
+kernel,calls,total_ms,share_percent
+kernel_mul_mm_q4_0_f32_l4_lm,856,7262.423265,85.674
+flash_attn_f32_f16,128,662.175001,7.812
+kernel_mul_mm_q4_1_f32_l4_lm,16,268.702964,3.170
+kernel_rope_norm_f32,256,115.473642,1.362
+flash_attn_blk_f16,128,52.245680,0.616
+kernel_swiglu,122,38.353282,0.452
+kernel_rms_norm_mul,252,36.223126,0.427
+kernel_add,240,21.207706,0.250
+kernel_set_rows_f16_i64,256,10.260153,0.121
+kernel_mul_mv_q6_K_f32_flat,2,9.109687,0.107
+kernel_mul_mat_q4_0_f32_8x_flat,6,0.605416,0.007
+kernel_get_rows_f32,4,0.033230,0.000
+kernel_add_row,4,0.016770,0.000

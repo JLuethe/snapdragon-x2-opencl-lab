@@ -1,0 +1,8 @@
+operation,type,pass,fail,unsupported
+MUL_MAT,f16,405,0,2
+MUL_MAT,f32,337,0,74
+MUL_MAT,iq4_xs,71,0,0
+MUL_MAT,q4_0,122,0,42
+MUL_MAT,q4_K,134,0,61
+MUL_MAT,q5_K,94,0,7
+MUL_MAT,q6_K,72,0,9

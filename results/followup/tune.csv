@@ -1,0 +1,17 @@
+layout,tm,tn,group,storage,median_ms
+plain,4,4,256,f32,4.5597
+plain,4,4,256,f16,3.8624
+plain,4,8,128,f32,9.5006
+plain,4,8,128,f16,4.1909
+plain,8,4,128,f32,5.4693
+plain,8,4,128,f16,7.7590
+plain,8,8,64,f32,32.9507
+plain,8,8,64,f16,75.4613
+strided,4,4,256,f32,6.9066
+strided,4,4,256,f16,7.1985
+strided,4,8,128,f32,6.3718
+strided,4,8,128,f16,6.3467
+strided,8,4,128,f32,5.6701
+strided,8,4,128,f16,5.8193
+strided,8,8,64,f32,33.6252
+strided,8,8,64,f16,76.0458

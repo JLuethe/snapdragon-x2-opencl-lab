@@ -11,7 +11,13 @@ with open(sys.argv[1]) as source:
         if start == -1:
             continue
         _, op, params, mode, supported, error, _ = next(csv.reader([line[start:]]))
-        dtype = re.search(r'(?:type_a|type_K)=([^,]+)', params)[1]
+        match = re.search(r'(?:type_a|type_K|type)=([^,]+)', params)
+        if match:
+            dtype = match[1]
+        elif op == 'ARGSORT' and 'top_k=' in params:
+            dtype = 'top_k'
+        else:
+            raise ValueError(params)
         if mode != 'test':
             raise ValueError(mode)
         result = 'unsupported' if error == 'not supported' else ('fail' if error or supported != '1' else 'pass')

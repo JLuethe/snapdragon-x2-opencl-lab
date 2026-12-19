@@ -1,0 +1,2 @@
+operation,type,pass,fail,unsupported
+MUL_MAT,q4_0,122,0,42

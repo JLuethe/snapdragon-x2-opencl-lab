@@ -1,0 +1,11 @@
+run,commit,backend,model,threads,ngl,cpu_moe,repack,fa,pp,tg,depth,trial,tokens_per_second
+context-x2,5ceda6d,OpenCL,llama 1B Q4_0,12,99,0,True,1,4096,0,0,1,434.535
+context-x2,5ceda6d,OpenCL,llama 1B Q4_0,12,99,0,True,1,4096,0,0,2,420.282
+context-x2,5ceda6d,OpenCL,llama 1B Q4_0,12,99,0,True,1,8192,0,0,1,335.965
+context-x2,5ceda6d,OpenCL,llama 1B Q4_0,12,99,0,True,1,8192,0,0,2,362.71
+context-vulkan,5ceda6d,Vulkan,llama 1B Q4_0,12,99,0,True,1,4096,0,0,1,605.221
+context-vulkan,5ceda6d,Vulkan,llama 1B Q4_0,12,99,0,True,1,4096,0,0,2,602.41
+context-vulkan,5ceda6d,Vulkan,llama 1B Q4_0,12,99,0,True,1,8192,0,0,1,471.402
+context-vulkan,5ceda6d,Vulkan,llama 1B Q4_0,12,99,0,True,1,8192,0,0,2,457.796
+isolated-cpu,5ceda6d,CPU,llama 1B Q4_0,12,0,0,True,1,4096,0,0,1,217.341
+isolated-cpu,5ceda6d,CPU,llama 1B Q4_0,12,0,0,True,1,8192,0,0,1,111.675

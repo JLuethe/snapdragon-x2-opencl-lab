@@ -1,0 +1,7 @@
+#!/usr/bin/env bash
+set -eu
+root=${ACCEL_ROOT:-$HOME/local-ai/qwen4-cpu/accel-research}
+pkg="$root/linux-arm64-snapdragon/llama-b12973"
+export LD_LIBRARY_PATH="$pkg/lib:$root/fastrpc-src/src/.libs"
+export ADSP_LIBRARY_PATH="$pkg/lib"
+exec "$pkg/bin/llama-server" "$@"

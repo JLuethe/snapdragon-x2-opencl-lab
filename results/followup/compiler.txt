@@ -1,0 +1,7 @@
+Adreno (TM) X2-90, generic address space 0
+input.cl:103:24: error: initializing '__private char *__private' with an expression of type '__global uchar *' (aka '__global unsigned char *') changes address space of pointer
+  103 |                 char * scales = src0_s + ib * 12;
+      |                        ^        ~~~~~~~~~~~~~~~~
+Error executing LLVM compilation action.
+
+fixed kernel created

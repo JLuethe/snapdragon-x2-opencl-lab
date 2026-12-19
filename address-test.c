@@ -7,7 +7,7 @@
 #define OK(call) do { cl_int status = (call); if (status != CL_SUCCESS) { \
     fprintf(stderr, "%s failed (%d)\n", #call, status); return 1; } } while (0)
 
-static int compile(cl_context ctx, cl_device_id gpu, const char *path, int original) {
+static int compile(cl_context ctx, cl_device_id gpu, const char *path, int original, int argsort) {
     FILE *f = fopen(path, "rb");
     if (!f) return 1;
     char data[65536] = {0};
@@ -24,10 +24,14 @@ static int compile(cl_context ctx, cl_device_id gpu, const char *path, int origi
         char log[16384] = {0};
         OK(clGetProgramBuildInfo(program, gpu, CL_PROGRAM_BUILD_LOG, sizeof log, log, NULL));
         puts(log);
-        if (!strstr(log,"address space") || !strstr(log,"scales")) return 1;
+        if (argsort) {
+            if (!strstr(log, "incompatible pointer types") || !strstr(log, "src0") || !strstr(log, "dst")) return 1;
+        } else if (!strstr(log, "address space") || !strstr(log, "scales")) {
+            return 1;
+        }
     } else {
         OK(err);
-        cl_kernel kernel = clCreateKernel(program, "kernel_mul_mm_q4_k_f32_l4_lm", &err);
+        cl_kernel kernel = clCreateKernel(program, argsort ? "kernel_argsort_f32_i32" : "kernel_mul_mm_q4_k_f32_l4_lm", &err);
         OK(err);
         OK(clReleaseKernel(kernel));
         printf("%s kernel created\n", original ? "original" : "fixed");
@@ -37,7 +41,8 @@ static int compile(cl_context ctx, cl_device_id gpu, const char *path, int origi
 }
 
 int main(int argc, char **argv) {
-    if (argc != 3) return 2;
+    int argsort = argc == 4 && strcmp(argv[3], "--argsort") == 0;
+    if (argc != 3 && !argsort) return 2;
     cl_platform_id p;
     cl_device_id gpu;
     cl_int err;
@@ -50,7 +55,7 @@ int main(int argc, char **argv) {
     printf("%s, generic address space %u\n", name, generic);
     cl_context ctx = clCreateContext(NULL, 1, &gpu, NULL, NULL, &err);
     OK(err);
-    int failed = compile(ctx, gpu, argv[1], 1) || compile(ctx, gpu, argv[2], 0);
+    int failed = compile(ctx, gpu, argv[1], 1, argsort) || compile(ctx, gpu, argv[2], 0, argsort);
     OK(clReleaseContext(ctx));
     return failed;
 }

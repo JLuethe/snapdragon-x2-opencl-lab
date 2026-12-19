@@ -1,0 +1,4 @@
+load_tensors: offloaded 0/17 layers to GPU
+llama_prepare_model_devices: using device HTP0 (Hexagon) (unknown id) - 0 MiB free
+load_tensors: offloaded 17/17 layers to GPU
+load_tensors:         HTP0 model buffer size =   743.45 MiB

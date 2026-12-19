@@ -1,0 +1,122 @@
+#define CL_TARGET_OPENCL_VERSION 300
+#include <CL/cl.h>
+#include <algorithm>
+#include <cmath>
+#include <cstdio>
+#include <fstream>
+#include <iterator>
+#include <string>
+#include <vector>
+
+#define OK(x)                                                                                                     \
+    do {                                                                                                          \
+        int rc = (x);                                                                                             \
+        if (rc) {                                                                                                 \
+            fprintf(stderr, "OpenCL error %d at line %d\n", rc, __LINE__);                                        \
+            exit(1);                                                                                              \
+        }                                                                                                         \
+    } while (0)
+
+int main(int argc, char **argv) {
+    if (argc != 3)
+        return 2;
+    cl_platform_id platform;
+    cl_device_id device;
+    OK(clGetPlatformIDs(1, &platform, nullptr));
+    OK(clGetDeviceIDs(platform, CL_DEVICE_TYPE_GPU, 1, &device, nullptr));
+    int err;
+    auto ctx = clCreateContext(nullptr, 1, &device, nullptr, nullptr, &err);
+    OK(err);
+    cl_queue_properties props[] = {CL_QUEUE_PROPERTIES, CL_QUEUE_PROFILING_ENABLE, 0};
+    auto queue = clCreateCommandQueueWithProperties(ctx, device, props, &err);
+    OK(err);
+    const int K = 2048, M = 2048, N = 512;
+    std::vector<unsigned char> q(M * K / 2);
+    std::vector<unsigned short> d(M * K / 32, 0x2800); // 1/32
+    std::vector<float> x(N * K), y(M * N);
+    unsigned seed = 42;
+    auto rnd = [&]() {
+        seed = seed * 1664525 + 1013904223;
+        return int(seed >> 24);
+    };
+    for (auto &v : q)
+        v = rnd();
+    for (auto &v : x)
+        v = (rnd() - 128) / 128.f;
+    auto upload = [&](auto &v) {
+        auto m =
+            clCreateBuffer(ctx, CL_MEM_READ_WRITE | CL_MEM_COPY_HOST_PTR, v.size() * sizeof(v[0]), v.data(), &err);
+        OK(err);
+        return m;
+    };
+    cl_mem a = upload(q), b = upload(d), c = upload(x), out = upload(y);
+    puts("layout,tm,tn,group,storage,median_ms");
+    for (int layout : {1, 2})
+        for (int tm : {4, 8})
+            for (int tn : {4, 8})
+                for (bool half : {false, true}) {
+                    std::ifstream file(argv[layout]);
+                    std::string src{std::istreambuf_iterator<char>(file), {}};
+                    auto replace = [&](std::string from, std::string to) {
+                        for (size_t pos = 0; (pos = src.find(from, pos)) != std::string::npos; pos += to.size())
+                            src.replace(pos, from.size(), to);
+                    };
+                    replace("#define TM 4", "#define TM " + std::to_string(tm));
+                    replace("#define TN 8", "#define TN " + std::to_string(tn));
+                    if (half)
+                        replace("local float buf", "local half buf");
+                    const char *text = src.c_str();
+                    auto prog = clCreateProgramWithSource(ctx, 1, &text, nullptr, &err);
+                    OK(err);
+                    OK(clBuildProgram(prog, 1, &device, "-cl-std=CL3.0", nullptr, nullptr));
+                    auto kernel = clCreateKernel(prog, "kernel_mul_mm_q4_0_f32_l4_lm", &err);
+                    OK(err);
+                    cl_uint idx = 0;
+                    auto arg = [&](auto val) { OK(clSetKernelArg(kernel, idx++, sizeof(val), &val)); };
+                    arg(a);
+                    arg(b);
+                    arg(c);
+                    arg(cl_ulong(0));
+                    arg(out);
+                    arg(cl_ulong(0));
+                    for (int val : {K, M, 1, N, 1, K, K, M, M * K, N * K, M * N, 1, 1})
+                        arg(val);
+                    const size_t w = 4096 / (tm * tn);
+                    size_t g[] = {M / 64 * w, N / 64, 1}, l[] = {w, 1, 1};
+                    std::vector<double> times;
+                    for (int i = 0; i < 6; i++) {
+                        cl_event ev;
+                        OK(clEnqueueNDRangeKernel(queue, kernel, 3, nullptr, g, l, 0, nullptr, &ev));
+                        OK(clWaitForEvents(1, &ev));
+                        cl_ulong start, end;
+                        OK(clGetEventProfilingInfo(ev, CL_PROFILING_COMMAND_START, sizeof(start), &start,
+                                                   nullptr));
+                        OK(clGetEventProfilingInfo(ev, CL_PROFILING_COMMAND_END, sizeof(end), &end, nullptr));
+                        OK(clReleaseEvent(ev));
+                        if (i)
+                            times.push_back((end - start) / 1e6);
+                    }
+                    OK(clEnqueueReadBuffer(queue, out, CL_TRUE, 0, y.size() * sizeof(float), y.data(), 0, nullptr,
+                                           nullptr));
+                    for (int i = 0; i < 257; i++) {
+                        int r = (i * 151) % M, col = (i * 199) % N;
+                        float ref = 0;
+                        for (int k = 0; k < K; k++) {
+                            int v = q[r * K / 2 + (k / 32) * 16 + k % 16];
+                            ref += (((v >> (4 * ((k / 16) % 2))) & 15) - 8) * x[col * K + k] / 32;
+                        }
+                        if (y[col * M + r] != ref)
+                            return 3;
+                    }
+                    std::sort(times.begin(), times.end());
+                    printf("%s,%d,%d,%zu,%s,%.4f\n", layout == 1 ? "plain" : "strided", tm, tn, w,
+                           half ? "f16" : "f32", times[2]);
+                    fflush(stdout);
+                    OK(clReleaseKernel(kernel));
+                    OK(clReleaseProgram(prog));
+                }
+    for (auto mem : {a, b, c, out})
+        OK(clReleaseMemObject(mem));
+    OK(clReleaseCommandQueue(queue));
+    OK(clReleaseContext(ctx));
+}

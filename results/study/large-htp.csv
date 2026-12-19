@@ -1,0 +1,6 @@
+run,commit,backend,model,threads,ngl,cpu_moe,repack,fa,pp,tg,depth,trial,tokens_per_second
+large-htp-cascade-2,59b716523,"OpenCL,HTP",nemotron_h_moe 31B.A3.5B Q4_K - Medium,12,2,0,False,1,32,0,0,1,110.516
+large-htp-cascade,59b716523,"OpenCL,HTP",nemotron_h_moe 31B.A3.5B Q4_K - Medium,12,1,0,False,1,32,0,0,1,110.043
+large-htp-qwen-2,59b716523,"OpenCL,HTP",qwen4exp 35B.A3B IQ4_XS - 4.25 bpw,12,2,0,False,1,32,0,0,1,77.21
+large-htp-qwen-3,59b716523,"OpenCL,HTP",qwen4exp 35B.A3B IQ4_XS - 4.25 bpw,12,3,0,False,1,32,0,0,1,68.7847
+large-htp-qwen,59b716523,"OpenCL,HTP",qwen4exp 35B.A3B IQ4_XS - 4.25 bpw,12,1,0,False,1,32,0,0,1,9.25723
