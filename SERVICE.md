@@ -2,7 +2,7 @@
 
 Use the 1B Q4_0 model from the [study](STUDY.md). This is a single-machine experimental endpoint. It supports a plain text prompt and greedy generation. It does not implement chat templates, tool calling, streamed output, or OpenAI API compatibility. Each request starts with empty slots. The HTTP server services concurrent callers sequentially, so a long request can delay the next caller.
 
-**Accuracy warning** — Hexagon exceeded the [logit error limit](STUDY.md). Select it explicitly for experiments. The default is guarded OpenCL. Neither path guarantees CPU-identical text.
+**Accuracy warning** — The original Hexagon settings exceeded the [logit error limit](STUDY.md). An [alternate configuration](ISOLATION.md#hexagon-precision) passed the four-prompt repeat. Select Hexagon explicitly for experiments. The default is guarded OpenCL. Neither path guarantees CPU-identical text.
 
 ## Start
 

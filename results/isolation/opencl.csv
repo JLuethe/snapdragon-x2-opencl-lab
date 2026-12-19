@@ -1,0 +1,17 @@
+run,commit,backend,model,threads,ngl,cpu_moe,repack,fa,pp,tg,depth,trial,tokens_per_second
+mat-1-tile48,5ceda6d,OpenCL,llama 1B Q4_0,12,99,0,True,1,512,0,0,1,585.73
+mat-1-tile48,5ceda6d,OpenCL,llama 1B Q4_0,12,99,0,True,1,512,0,0,2,462.917
+mat-1-tile48,5ceda6d,OpenCL,llama 1B Q4_0,12,99,0,True,1,2048,0,0,1,617.318
+mat-1-tile48,5ceda6d,OpenCL,llama 1B Q4_0,12,99,0,True,1,2048,0,0,2,577.47
+mat-2-guard,5ceda6d,OpenCL,llama 1B Q4_0,12,99,0,True,1,512,0,0,1,505.259
+mat-2-guard,5ceda6d,OpenCL,llama 1B Q4_0,12,99,0,True,1,512,0,0,2,501.057
+mat-2-guard,5ceda6d,OpenCL,llama 1B Q4_0,12,99,0,True,1,2048,0,0,1,491.431
+mat-2-guard,5ceda6d,OpenCL,llama 1B Q4_0,12,99,0,True,1,2048,0,0,2,487.513
+mat-3-guard,5ceda6d,OpenCL,llama 1B Q4_0,12,99,0,True,1,512,0,0,1,512.17
+mat-3-guard,5ceda6d,OpenCL,llama 1B Q4_0,12,99,0,True,1,512,0,0,2,517.11
+mat-3-guard,5ceda6d,OpenCL,llama 1B Q4_0,12,99,0,True,1,2048,0,0,1,487.404
+mat-3-guard,5ceda6d,OpenCL,llama 1B Q4_0,12,99,0,True,1,2048,0,0,2,486.938
+mat-4-tile48,5ceda6d,OpenCL,llama 1B Q4_0,12,99,0,True,1,512,0,0,1,629.899
+mat-4-tile48,5ceda6d,OpenCL,llama 1B Q4_0,12,99,0,True,1,512,0,0,2,635.485
+mat-4-tile48,5ceda6d,OpenCL,llama 1B Q4_0,12,99,0,True,1,2048,0,0,1,618.307
+mat-4-tile48,5ceda6d,OpenCL,llama 1B Q4_0,12,99,0,True,1,2048,0,0,2,611.774

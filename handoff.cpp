@@ -77,6 +77,24 @@ static double nmse(const std::vector<float> &a, const std::vector<float> &b) {
     check(norm>0 && std::isfinite(error));
     return error/norm;
 }
+// Compare probabilities on the same history, independent of a common logit offset.
+static void distances(const std::vector<float>& a, const std::vector<float>& b) {
+    double ma = 0, mb = 0, za = 0, zb = 0;
+    const double ta = a[top(a)], tb = b[top(b)];
+    for (size_t i=0; i<a.size(); ++i) {
+        ma += a[i]; mb += b[i];
+        za += std::exp(a[i]-ta); zb += std::exp(b[i]-tb);
+    }
+    ma /= a.size(); mb /= b.size();
+    double delta = 0, norm = 0, tv = 0;
+    for (size_t i=0; i<a.size(); ++i) {
+        double x = a[i]-ma, y = b[i]-mb;
+        delta += (x-y)*(x-y); norm += x*x;
+        tv += std::abs(std::exp(a[i]-ta)/za - std::exp(b[i]-tb)/zb);
+    }
+    check(norm > 0 && std::isfinite(tv));
+    printf(",%.9g,%.9g,%.9g", mb-ma, delta/norm, tv/2);
+}
 int main(int argc, char **argv) {
     if (argc != 2 && argc != 4) return 2;
     if (const char * path = std::getenv("LAB_BACKEND_DIR")) {
@@ -91,7 +109,9 @@ int main(int argc, char **argv) {
     bool valid = true;
     {
         run cpu(argv[1], nullptr), gpu(argv[1], dev);
-        puts("tokens,round,cpu_ms,gpu_ms,transfer_ms,bytes,pp_nmse,pp_top_match,next_nmse,next_top_match,cpu_next_ms,hybrid_next_ms,rss_kib");
+        const bool diagnostic = std::getenv("LAB_DIAGNOSTIC") != nullptr;
+        printf("tokens,round,cpu_ms,gpu_ms,transfer_ms,bytes,pp_nmse,pp_top_match,next_nmse,next_top_match,cpu_next_ms,hybrid_next_ms,rss_kib");
+        puts(diagnostic ? ",pp_shift,pp_centered,pp_tv,next_shift,next_centered,next_tv" : "");
         std::ifstream prompts;
         if (argc == 4) {
             prompts.open(argv[3]);
@@ -106,7 +126,7 @@ int main(int argc, char **argv) {
                     x[j] = 100 + (j*73)%8000;
                 }
             }
-            for (int r=0; r<4; r++) {
+            for (int r=0; r<(diagnostic ? 1 : 4); r++) {
                 cpu.clear(); gpu.clear();
                 auto t = clock_type::now();
                 auto ref = cpu.eval(x, 0);
@@ -131,9 +151,11 @@ int main(int argc, char **argv) {
                 valid &= a < 0.001 && b < 0.001;
                 long pages = 0, rss = 0;
                 std::ifstream("/proc/self/statm") >> pages >> rss;
-                printf("%d,%d,%.3f,%.3f,%.3f,%zu,%.9g,%d,%.9g,%d,%.3f,%.3f,%ld\n",
+                printf("%d,%d,%.3f,%.3f,%.3f,%zu,%.9g,%d,%.9g,%d,%.3f,%.3f,%ld",
                        n,r,host,device,transfer,state.size(),a,id==top(out),b,top(next)==top(restored),
                        decode,hybrid,rss*sysconf(_SC_PAGESIZE)/1024);
+                if (diagnostic) { distances(ref,out); distances(next,restored); }
+                puts("");
                 fflush(stdout);
             }
         }

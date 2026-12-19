@@ -34,3 +34,7 @@ Keep model files local. Use CPU reference outputs, scheduler traces and matched 
 - [Large-model placement](STUDY.md#where-hexagon-ran-on-the-large-models) was partial. The revised OpenCL expert reduction passed the supported operation checks. Neither split beat its CPU generation control. The microbatch sweep stayed under 700 tokens/s.
 - The [local service](SERVICE.md) automatically selects CPU or the configured accelerator and serializes requests. Real traffic, multiple independent slots and a broader quality evaluation remain open.
 - [Four isolated patch candidates](UPSTREAM.md) apply to the tested newer revision. PR #35252 passed CI and received an approval. Another review is pending. No additional upstream submission was made.
+
+## Isolation and optimization outcome
+
+The [isolation study](ISOLATION.md) identified the slow CPU flash-attention matrix helper, tested a local replacement, narrowed the Hexagon error to selectable execution paths and improved OpenCL Q4_0 throughput at 2048 tokens. The new CPU baseline changes the routing decision. Recalibrate thresholds before enabling GPU prefill with the faster CPU library. Keep the two-cast argsort correction separate and wait for #35252 to merge before submission.

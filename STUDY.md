@@ -1,5 +1,7 @@
 # Which processor should read a long prompt?
 
+See the [follow-up controls](ISOLATION.md) before interpreting the GPU speedups below. The original 5ceda6d CPU build used a slow scalar matrix helper in flash attention.
+
 This study measures prompt processing and transfer to CPU generation on one Snapdragon X2 Zenbook A16 under Linux. The model is Llama 3.2 1B Instruct Q4_0, SHA-256 `fa0390e7c043f89ae1847bd6682d748041a99d4ef3de0e0b27d33b6af97a8be8`. The [local completion service](SERVICE.md) implements the routing experiment.
 
 ## Hexagon with Oryon decode

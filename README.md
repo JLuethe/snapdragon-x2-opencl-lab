@@ -2,7 +2,11 @@
 
 Can the Zenbook A16's Adreno X2-90 beat Oryon for local LLMs under native Linux?
 
-**On a 16,384-token documentation prompt**, patched OpenCL reached first text in 63.9 seconds versus 284.1 seconds on the matched CPU build. Vulkan took 51.4 seconds. Hexagon took 6.45 seconds versus 46.3 seconds for its own CPU build, but failed the full-logit accuracy threshold. The accelerated paths in the [hybrid study](STUDY.md) use CPU generation after prompt processing. Try the [authenticated local service](SERVICE.md) or review the [upstream patch queue](UPSTREAM.md).
+**The CPU baseline changed.** The [isolation study](ISOLATION.md) traced a slow flash-attention path to the CPU build. The same 16,384-token document took 42.7 seconds to first text with the corrected CPU backend, down from 284.1 seconds. That beats the earlier Vulkan and OpenCL runs.
+
+The optional OpenCL Q4_0 kernel reached 606 tokens/s at 2048 tokens, up 24% against its control. An alternate Hexagon configuration passed 32 numerical comparisons on four prompts. The original fast Hexagon setting failed the same checks. See the [earlier study](STUDY.md) for the original measurements.
+
+Try the [authenticated local service](SERVICE.md) or review the [upstream patch queue](UPSTREAM.md).
 
 See the [work plan](PLAN.md) and [follow-up results](FOLLOWUP.md) for upstream PR status, long-context tests, routed experts and llama-server handoff.
 

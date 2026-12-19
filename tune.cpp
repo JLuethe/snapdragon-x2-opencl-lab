@@ -18,7 +18,8 @@
     } while (0)
 
 int main(int argc, char **argv) {
-    if (argc != 3)
+    const bool blocks = argc == 4 && std::string(argv[3]) == "blocks";
+    if (argc != 3 && !blocks)
         return 2;
     cl_platform_id platform;
     cl_device_id device;
@@ -50,17 +51,24 @@ int main(int argc, char **argv) {
         return m;
     };
     cl_mem a = upload(q), b = upload(d), c = upload(x), out = upload(y);
-    puts("layout,tm,tn,group,storage,median_ms");
+    puts(blocks ? "bm,bn,tm,tn,group,storage,median_ms" : "layout,tm,tn,group,storage,median_ms");
+    for (int bm : {32, 64})
+    for (int bn : {32, 64})
     for (int layout : {1, 2})
-        for (int tm : {4, 8})
-            for (int tn : {4, 8})
+        for (int tm : {2, 4, 8})
+            for (int tn : {2, 4, 8})
                 for (bool half : {false, true}) {
+                    if (!blocks && (bm != 64 || bn != 64 || tm == 2 || tn == 2)) continue;
+                    const size_t w = bm*bn / (tm*tn);
+                    if (blocks && (layout != 1 || w < 64 || w > 256 || w > size_t(bm * 4) || w > size_t(bn * 8) || tm*tn > 32)) continue;
                     std::ifstream file(argv[layout]);
                     std::string src{std::istreambuf_iterator<char>(file), {}};
                     auto replace = [&](std::string from, std::string to) {
                         for (size_t pos = 0; (pos = src.find(from, pos)) != std::string::npos; pos += to.size())
                             src.replace(pos, from.size(), to);
                     };
+                    replace("#define BM 64", "#define BM " + std::to_string(bm));
+                    replace("#define BN 64", "#define BN " + std::to_string(bn));
                     replace("#define TM 4", "#define TM " + std::to_string(tm));
                     replace("#define TN 8", "#define TN " + std::to_string(tn));
                     if (half)
@@ -81,8 +89,7 @@ int main(int argc, char **argv) {
                     arg(cl_ulong(0));
                     for (int val : {K, M, 1, N, 1, K, K, M, M * K, N * K, M * N, 1, 1})
                         arg(val);
-                    const size_t w = 4096 / (tm * tn);
-                    size_t g[] = {M / 64 * w, N / 64, 1}, l[] = {w, 1, 1};
+                    size_t g[] = {size_t(M / bm) * w, size_t(N / bn), 1}, l[] = {w, 1, 1};
                     std::vector<double> times;
                     for (int i = 0; i < 6; i++) {
                         cl_event ev;
@@ -109,7 +116,9 @@ int main(int argc, char **argv) {
                             return 3;
                     }
                     std::sort(times.begin(), times.end());
-                    printf("%s,%d,%d,%zu,%s,%.4f\n", layout == 1 ? "plain" : "strided", tm, tn, w,
+                    if (blocks) printf("%d,%d,", bm, bn);
+                    else printf("%s,", layout == 1 ? "plain" : "strided");
+                    printf("%d,%d,%zu,%s,%.4f\n", tm, tn, w,
                            half ? "f16" : "f32", times[2]);
                     fflush(stdout);
                     OK(clReleaseKernel(kernel));

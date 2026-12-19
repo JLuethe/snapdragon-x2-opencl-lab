@@ -9,7 +9,7 @@ case $mode in
     vk0) args=(./stock-run vulkan llama-bench -dev Vulkan0 -ngl 0);;
     prefill) args=(./stock-run prefill llama-bench -dev GPUOpenCL -ngl 0);;
     htp) args=(./hexagon-run -dev HTP0 -ngl 99);;
-    x2|pr34503|profile|guard|lab|tile32|tile16|q6-rows) args=(./stock-run "$mode" llama-bench -dev GPUOpenCL -ngl 99);;
+    x2|pr34503|profile|guard|lab|tile32|tile16|tile48|q6-rows) args=(./stock-run "$mode" llama-bench -dev GPUOpenCL -ngl 99);;
     *) exit 2;;
 esac
 awk '/MemAvailable/ {exit ($2 < 30*1024*1024)}' /proc/meminfo
