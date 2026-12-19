@@ -27,7 +27,7 @@ These results come from one Zenbook A16 running native Linux. 鈥淔ixed locally鈥
 
 Next we鈥檒l investigate the OpenCL accuracy mismatch, test the Hexagon workaround on longer prompts and larger models, and compare the SVE proposals with our local NEON fix.
 
-[Work plan](PLAN.md) 路 [Local service](SERVICE.md) 路 [Benchmark methods and results](ISOLATION.md)
+[Work plan](PLAN.md) 路 [Local service](SERVICE.md) 路 [Benchmark methods and results](ISOLATION.md) 路 [Acknowledgments](#acknowledgments)
 
 ![OpenCL and Vulkan on Snapdragon X2](opencl-vulkan-whiteboard.png)
 
@@ -158,3 +158,9 @@ Both greedy continuations matched their respective CPU controls on this single p
 This does not validate quality or throughput. During Cascade loading, swap nearly filled
 and the kernel reported a page allocation failure. Available RAM recovered to 39 GiB
 after exit. Avoid scaling offload until memory pressure is controlled.
+
+## Acknowledgments
+
+Thanks to the [Mesa](https://www.mesa3d.org/) contributors, especially the people working on [Rusticl](https://docs.mesa3d.org/rusticl.html) and [Freedreno](https://docs.mesa3d.org/drivers/freedreno.html), and to the [llama.cpp](https://github.com/ggml-org/llama.cpp) contributors who built the inference engine, OpenCL backend and benchmark tools.
+
+On this laptop, llama.cpp sends OpenCL work to Rusticl, Mesa鈥檚 OpenCL implementation. Rusticl uses Freedreno, Mesa鈥檚 driver for Qualcomm Adreno GPUs, to run that work on the X2-90. The [lab launcher](rusticl) selects this driver with `RUSTICL_ENABLE=freedreno`.
