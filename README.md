@@ -16,16 +16,16 @@ These results come from one Zenbook A16 running native Linux. “Fixed locally�
 | CPU performance | ✅ Fixed locally | Avoiding a scalar [flash-attention path](ISOLATION.md#cpu-flash-attention) cut time to first text on the same 16K document from 284.1 to 42.7 seconds. All [3,160 checks](results/isolation/cpu-fa.csv) passed. |
 | GPU performance | 🟡 Improved | The optional [Q4_0 kernel](ISOLATION.md#opencl-q4_0) raised throughput from 488 to 606 tokens/s (+24%) on 2,048-token prompts. The goal is 700 tokens/s. |
 | GPU accuracy | 🔴 Unresolved | [Baseline](results/isolation/precision-guard.csv) and [tuned](results/isolation/precision-tile48.csv) OpenCL each missed one of eight full-logit checks after transferring the 2,048-token prompt state to CPU. |
-| Hexagon precision | 🟢 Workaround validated | FP16 matrix operations with CPU attention passed [32 repeated checks](results/isolation/htp20.csv) on four prompts up to 2,048 tokens. Longer inputs still need validation. |
+| Hexagon precision | 🟡 Mixed results | FP16 matrix operations with CPU attention passed [32 short checks](results/isolation/htp20.csv). The [16K handoff missed one tolerance, while 32K passed both](SPRINT.md#hexagon-at-16k-and-32k). |
 | Qwen4 and Nemotron Cascade 3 | 🟡 Partial | [Selected experts ran on OpenCL](FOLLOWUP.md#model-placement-and-timing). CPU generation was faster for both models. [Hexagon placement](STUDY.md#where-hexagon-ran-on-the-large-models) also varied by operation. |
 
 ## Upstream status
 
 - **Submitted** — [Our Q4_K fix, #35252](https://github.com/ggml-org/llama.cpp/pull/35252), is open with one approval and [another review requested](https://github.com/ggml-org/llama.cpp/pull/35252#issuecomment-7874013211). This patch alone does not enable GPU detection.
 - **Queued** — The [argsort fix](patches/argsort.patch) is next after #35252 merges. See the [OpenCL patch queue](UPSTREAM.md) for the remaining candidates.
-- **To benchmark** — Two existing upstream PRs, [#33924](https://github.com/ggml-org/llama.cpp/pull/33924) and [#21958](https://github.com/ggml-org/llama.cpp/pull/21958), propose SVE support for the CPU matrix routine. Both are open.
+- **Benchmarked locally** — We tested the matrix headers from [#33924](https://github.com/ggml-org/llama.cpp/pull/33924) and [#21958](https://github.com/ggml-org/llama.cpp/pull/21958) against our NEON control. See [CPU throughput and numerical checks](SPRINT.md#cpu-comparison).
 
-Next we’ll investigate the OpenCL accuracy mismatch, test the Hexagon workaround on longer prompts and larger models, and compare the SVE proposals with our local NEON fix.
+Next we’ll investigate the 16K handoff discrepancy and the OpenCL accuracy mismatch, then test more prompts and larger models.
 
 [Work plan](PLAN.md) · [Local service](SERVICE.md) · [Benchmark methods and results](ISOLATION.md) · [Acknowledgments](#acknowledgments)
 

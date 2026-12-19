@@ -49,7 +49,8 @@ def test(backend, failure):
         assert ask("x" * 300000) == 413
         short = "The capital of Italy is"
         long = (
-            "Paris is in France. " * (160 if failure else 450)
+            "Paris is in France. "
+            * (160 if failure else 350 if backend == "htp-fp16" else 450)
             + "The capital of France is"
         )
         with concurrent.futures.ThreadPoolExecutor(max_workers=2) as pool:
@@ -60,6 +61,11 @@ def test(backend, failure):
         if not failure:
             warm = ask("Hello " * 512 + "The capital of France is")
             assert warm["route"] == backend and warm["threshold"] == 512, warm
+        if backend == "htp-fp16":
+            longer = ask("Hello " * 2050 + "The capital of France is")
+            assert longer["route"] == "cpu" and longer["prompt_tokens"] > 2048, longer
+            assert longer["cpu_prompt_tokens"] == longer["prompt_tokens"]
+            print(json.dumps(longer), flush=True)
         assert not (key.parent / "transfer.bin").exists()
         print(json.dumps([a, b] if failure else [a, b, warm]), flush=True)
     finally:
@@ -68,6 +74,10 @@ def test(backend, failure):
     assert not key.exists()
 
 
-test("htp", False)
-test("lab", True)
-test("guard", False)
+if __name__ == "__main__":
+    if sys.argv[2:] == ["htp-fp16"]:
+        test("htp-fp16", False)
+    else:
+        test("htp", False)
+        test("lab", True)
+        test("guard", False)

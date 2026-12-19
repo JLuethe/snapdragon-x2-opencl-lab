@@ -11,7 +11,7 @@ case "$1" in
        -DGGML_CPU_ARM_ARCH="$arch" -DGGML_OPENMP=OFF -DGGML_BACKEND_DL=OFF -DLLAMA_BUILD_TESTS=OFF -DLLAMA_BUILD_SERVER=OFF
     cmake --build .lab/$v-cpu -j5 --target ggml-cpu
  done;;
- stock|pkg|neon|clang|sve|ops|scalar)
+ stock|pkg|neon|clang|sve|ops|scalar|pr33924|pr21958)
     model=$(realpath "$2")
     v=$1; shift 2
     cmd=(./stock-run cpu llama-bench)

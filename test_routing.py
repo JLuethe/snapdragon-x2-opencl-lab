@@ -66,6 +66,18 @@ class Routing(unittest.TestCase):
         self.assertEqual(self.engine.complete("m" * 2048, 16)["route"], "htp")
         self.assertEqual(self.engine.complete("s" * 1024, 16)["route"], "htp")
 
+    def test_fp16_prompt_cap(self):
+        stack = self.enterContext(contextlib.ExitStack())
+        engine = Engine("test", "htp-fp16", None, self.folder, stack)
+        self.assertEqual(engine.cpu.kind, "htp-cpu")
+        for n in (512, 1535, 2049, 16384):
+            self.assertEqual(engine.complete("x" * n, 8)["route"], "cpu")
+        self.assertIsNone(engine.gpu)
+        for n in (1536, 512, 2048):
+            self.assertEqual(engine.complete("x" * n, 8)["route"], "htp-fp16")
+        engine.threshold = 1
+        self.assertEqual(engine.complete("x" * 2049, 8)["route"], "cpu")
+
     def test_threshold(self):
         for n in (512, 2048, 16384):
             result = self.engine.complete("x" * n, 16)

@@ -45,7 +45,7 @@ def prompts(cpu, n, task):
     )
     suffix = tok("\n\n" + question)
     text += "\n" + Path(".lab/stock/tools/server/README.md").read_text()
-    body = tok(text[:110000])
+    body = tok(text if n > 16384 else text[:110000])
     if not len(header) + len(suffix) <= n <= len(body):
         raise ValueError(f"Insufficient prompt space for {task} at {n} tokens")
     return header + body[: n - len(header) - len(suffix)] + suffix
@@ -166,6 +166,10 @@ def study(model, modes, full):
         repeat = os.getenv("STUDY_REPEAT") == "1"
         if repeat:
             matrix = [(512, "code"), (2048, "document")] * 3
+        if os.getenv("STUDY_DOCUMENT_16K") == "1":
+            if repeat:
+                raise ValueError("Choose one study mode")
+            matrix = [(16384, "document")]
         for index, (n, task) in enumerate(matrix):
             ids = prompts(cpu, n, task)
             assert len(ids) == n

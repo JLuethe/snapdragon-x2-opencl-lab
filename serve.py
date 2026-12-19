@@ -25,7 +25,7 @@ class Engine:
         self.backend = backend
         self.threshold = threshold
         self.folder = folder
-        self.cpu_kind = "htp-cpu" if backend == "htp" else "cpu"
+        self.cpu_kind = "htp-cpu" if backend in ("htp", "htp-fp16") else "cpu"
         self.host = stack.enter_context(contextlib.ExitStack())
         self.device = stack.enter_context(contextlib.ExitStack())
         self.cpu = self.start(self.cpu_kind, self.host)
@@ -76,12 +76,15 @@ class Engine:
         if threshold is None:
             cold, warm = {
                 "htp": (2048, 512),
+                "htp-fp16": (1536, 512),
                 "guard": (8192, 2048),
                 "lab": (8192, 4096),
                 "vulkan": (2048, 2048),
             }[self.backend]
             threshold = warm if self.gpu is not None else cold
-        if len(ids) >= threshold:
+        # Longer prompts missed the numerical tolerance after KV import.
+        limit = 2048 if self.backend == "htp-fp16" else CONTEXT
+        if threshold <= len(ids) <= limit:
             try:
                 transfer = self.restore(ids)
                 result = self.cpu.post("completion", **data)
@@ -170,7 +173,9 @@ def main():
     p = argparse.ArgumentParser()
     p.add_argument("model", type=Path)
     p.add_argument(
-        "--backend", choices=["htp", "guard", "lab", "vulkan"], default="guard"
+        "--backend",
+        choices=["htp", "htp-fp16", "guard", "lab", "vulkan"],
+        default="guard",
     )
     p.add_argument("--port", type=int, default=8091)
     p.add_argument("--threshold", type=int)

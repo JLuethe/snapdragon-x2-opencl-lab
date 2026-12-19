@@ -23,7 +23,9 @@ struct run {
     llama_context *ctx;
     llama_batch_ext *batch;
     int vocab;
+    const char * label;
     run(const char *path, ggml_backend_dev_t dev) {
+        label = dev ? "device" : "CPU";
         ggml_backend_dev_t devices[] = {dev, nullptr};
         auto m = llama_model_default_params();
         m.devices = devices;
@@ -31,7 +33,7 @@ struct run {
         model = llama_model_load_from_file(path, m);
         check(model);
         auto c = llama_context_default_params();
-        c.n_ctx = 4096;
+        c.n_ctx = std::getenv("LAB_LONG") ? 33792 : 4096;
         c.n_batch = 2048;
         c.n_threads = c.n_threads_batch = 12;
         c.offload_kqv = c.op_offload = dev != nullptr;
@@ -49,6 +51,15 @@ struct run {
     }
     void clear() { llama_memory_clear(llama_get_memory(ctx), true); }
     std::vector<float> eval(const std::vector<llama_token> &tokens, llama_pos p) {
+        if (tokens.size() > 2048) {
+            std::vector<float> last;
+            for (size_t start=0; start<tokens.size(); start+=2048) {
+                auto end = std::min(tokens.size(), start+2048);
+                last = eval({tokens.begin()+start, tokens.begin()+end}, p+start);
+                fprintf(stderr, "%s %zu/%zu\n", label, end, tokens.size());
+            }
+            return last;
+        }
         llama_batch_ext_clear(batch);
         int idx = -1;
         for (auto t: tokens) {
@@ -117,7 +128,9 @@ int main(int argc, char **argv) {
             prompts.open(argv[3]);
             check(prompts.good());
         }
-        for (int n : {64, 512, 1024, 2048}) {
+        const std::vector<int> lengths = std::getenv("LAB_LONG") ?
+            std::vector<int>{16384, 32768} : std::vector<int>{64, 512, 1024, 2048};
+        for (int n : lengths) {
             std::vector<llama_token> x(n);
             for (int j=0; j<n; j++) {
                 if (argc == 4) {

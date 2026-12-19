@@ -38,3 +38,9 @@ Keep model files local. Use CPU reference outputs, scheduler traces and matched 
 ## Isolation and optimization outcome
 
 The [isolation study](ISOLATION.md) identified the slow CPU flash-attention matrix helper, tested a local replacement, narrowed the Hexagon error to selectable execution paths and improved OpenCL Q4_0 throughput at 2048 tokens. The new CPU baseline changes the routing decision. Recalibrate thresholds before enabling GPU prefill with the faster CPU library. Keep the two-cast argsort correction separate and wait for #35252 to merge before submission.
+
+## SVE and long-context follow-up
+
+The [CPU and Hexagon comparison](SPRINT.md) tested both proposed SVE headers. Keep NEON as the X2 CPU baseline. The newer SVE proposal is close enough to warrant testing on more workloads. The older snapshot includes a pre-existing indexing error for leftover matrix columns.
+
+The FP16 Hexagon configuration missed the first CPU step after a 16K handoff. Both checkpoints passed on one 32K document. The opt-in htp-fp16 service mode routes prompts over 2048 tokens to CPU. Before widening that range, test multiple documents per length and compare more than one generated token on identical histories.

@@ -2,7 +2,7 @@
 
 Use the 1B Q4_0 model from the [study](STUDY.md). This is a single-machine experimental endpoint. It supports a plain text prompt and greedy generation. It does not implement chat templates, tool calling, streamed output, or OpenAI API compatibility. Each request starts with empty slots. The HTTP server services concurrent callers sequentially, so a long request can delay the next caller.
 
-**Accuracy warning** — The original Hexagon settings exceeded the [logit error limit](STUDY.md). An [alternate configuration](ISOLATION.md#hexagon-precision) passed the four-prompt repeat. Select Hexagon explicitly for experiments. The default is guarded OpenCL. Neither path guarantees CPU-identical text.
+**Accuracy warning** — The original Hexagon settings exceeded the [logit error limit](STUDY.md). An [alternate configuration](ISOLATION.md#hexagon-precision) passed the four-prompt repeat. The same alternate settings missed the [16K transfer check](SPRINT.md#hexagon-at-16k-and-32k). Select Hexagon explicitly for experiments. The default is guarded OpenCL. Neither path guarantees CPU-identical text.
 
 ## Start
 
@@ -33,10 +33,13 @@ The maximum body size is 256 KiB. The service accepts 1–512 generated tokens, 
 | Worker | Cold threshold | Resident threshold |
 |---|---:|---:|
 | Hexagon | 2048 | 512 |
+| Hexagon FP16 with CPU attention | 1536 | 512 |
 | Guarded OpenCL | 8192 | 2048 |
 | Experimental OpenCL | 8192 | 4096 |
 | Vulkan | 2048 | 2048 |
 
-These are heuristics from the 1B measurements. Override both with `--threshold N`. Below threshold, CPU handles the request. Otherwise the selected worker processes the prompt, saves slot 0 to a private file and CPU imports it. The service validates the saved and restored lengths and checks that CPU prompt evaluation used one token. On an accelerator or transfer error it drops both workers and retries with a fresh CPU worker. That response reports fallback. The first successful accelerated request keeps both models loaded. For a lower-memory sequential run use [hybrid.sh](hybrid.sh) with `--serial`.
+Use `./serve.sh "$MODEL" --backend htp-fp16` to request FP16 HMX matrix operations and CPU attention for the accelerator worker. This uses the matched b12973 CPU worker. The service keeps prompts **over 2048 tokens on CPU** in this mode, including after a threshold override. The cap is based on the longest previously passing prompt. The tested lengths do not guarantee accuracy throughout that range. The 1536-token startup threshold is a heuristic between the short and long prompt measurements. The original `htp` mode remains available for unrestricted experiments within the service context.
+
+These thresholds are heuristics from the 1B measurements. Override both with `--threshold N`. Below threshold or above the FP16 cap, CPU handles the request. Otherwise the selected worker processes the prompt, saves slot 0 to a private file and CPU imports it. The service validates the saved and restored lengths and checks that CPU prompt evaluation used one token. On an accelerator or transfer error it drops both workers and retries with a fresh CPU worker. That response reports fallback. The first successful accelerated request keeps both models loaded. For a lower-memory sequential run use [hybrid.sh](hybrid.sh) with `--serial`.
 
 The response includes content, selected route, threshold, prompt and generation counts, transfer time and total request time in milliseconds. Total time includes generation and worker startup, excluding queueing. The [study](STUDY.md) measures first streamed content from the worker separately.

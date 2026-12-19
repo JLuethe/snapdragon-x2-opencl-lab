@@ -69,7 +69,7 @@ class Worker:
                 "-ngl",
                 "99",
             ]
-        elif kind == "htp":
+        elif kind in ("htp", "htp-fp16"):
             cmd = ["./hexagon-server", "-dev", "HTP0", "-ngl", "99"]
         else:
             cmd = ["./stock-run", kind, "llama-server"]
@@ -81,8 +81,13 @@ class Worker:
         with open(
             folder / f"{kind}.log" if private else f".lab/worker-{kind}.log", "wb"
         ) as log:
+            env = None
+            if kind == "htp-fp16":
+                env = dict(
+                    os.environ, GGML_HEXAGON_MM_SELECT="2", GGML_HEXAGON_FA_SELECT="0"
+                )
             self.proc = subprocess.Popen(
-                cmd + args, stdout=log, stderr=log, start_new_session=True
+                cmd + args, stdout=log, stderr=log, start_new_session=True, env=env
             )
         stack.callback(self.stop)
         for _ in range(300):

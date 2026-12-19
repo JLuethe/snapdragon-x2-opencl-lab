@@ -45,7 +45,7 @@ Requesting FP16 HMX matrix multiplication (2) in place of the default integer-pr
 
 The [four-round repeat](results/isolation/htp20.csv) of mode 2 / 0 passed 32 of 32 checkpoints with matching top tokens. The maximum NMSE was 0.0009565, close to the gate. These repeated token histories provide a reproducibility check, with only four distinct prompts.
 
-The default 2048-token next-step NMSE of 0.01584 fell to 0.00660 after centering, with total variation of only 0.00034. The largest probability change was on the 1024-token next step. A single error metric cannot summarize all these effects. Timings above measure model evaluation only, excluding transfer, startup and generation. The direct harness uses a 4096-token context. It does not validate longer inputs.
+The default 2048-token next-step NMSE of 0.01584 fell to 0.00660 after centering, with total variation of only 0.00034. The largest probability change was on the 1024-token next step. A single error metric cannot summarize all these effects. Timings above measure model evaluation only, excluding transfer, startup and generation. The direct harness uses a 4096-token context. See the [16K and 32K follow-up](SPRINT.md#hexagon-at-16k-and-32k) for longer inputs.
 
 ## OpenCL Q4_0
 
@@ -88,5 +88,5 @@ python3 verify-isolation.py
 The diagnostic sweeps report a gate status of 1 for a missed tolerance. The final command checks the archived data. To experiment with the lower-error Hexagon configuration, use the following command with the [local service](SERVICE.md). The original defaults remain available for comparison.
 
 ```bash
-GGML_HEXAGON_MM_SELECT=2 GGML_HEXAGON_FA_SELECT=0 ./serve.sh "$MODEL" --backend htp
+./serve.sh "$MODEL" --backend htp-fp16
 ```
