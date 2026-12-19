@@ -2,17 +2,36 @@
 
 Can the Zenbook A16's Adreno X2-90 beat Oryon for local LLMs under native Linux?
 
-**The CPU baseline changed.** The [isolation study](ISOLATION.md) traced a slow flash-attention path to the CPU build. The same 16,384-token document took 42.7 seconds to first text with the corrected CPU backend, down from 284.1 seconds. That beats the earlier Vulkan and OpenCL runs.
+**OpenCL works on the X2-90 with local patches.** The patched backend offloaded [all 17 layers](results/modules/placement.txt) of Llama 3.2 1B Q4_0. The tuned CPU still processed prompts faster in our tests.
 
-The optional OpenCL Q4_0 kernel reached 606 tokens/s at 2048 tokens, up 24% against its control. An alternate Hexagon configuration passed 32 numerical comparisons on four prompts. The original fast Hexagon setting failed the same checks. See the [earlier study](STUDY.md) for the original measurements.
+## Project status · December 19, 2026
 
-Try the [authenticated local service](SERVICE.md) or review the [upstream patch queue](UPSTREAM.md).
+These results come from one Zenbook A16 running native Linux. “Fixed locally” means the fix works in the lab configuration. Stock llama.cpp still needs changes for this GPU.
 
-See the [work plan](PLAN.md) and [follow-up results](FOLLOWUP.md) for upstream PR status, long-context tests, routed experts and llama-server handoff.
+| Area | Status | What we verified |
+|---|---|---|
+| OpenCL runtime | ✅ Fixed locally | [Mesa Rusticl](results/clinfo.txt) exposes the Adreno X2-90 through the lab launcher. |
+| GPU detection | ✅ Fixed locally | The [stock module](results/modules/upstream.devices) rejected the device at subgroup detection. The [patched module](results/followup/width.txt) recognized it. |
+| Kernel compilation | ✅ Fixed locally | Fixed the [Q4_K address space](results/followup/compiler.txt) and two [argsort pointer casts](results/study/argsort-compiler.txt) that Rusticl rejected. |
+| CPU performance | ✅ Fixed locally | Avoiding a scalar [flash-attention path](ISOLATION.md#cpu-flash-attention) cut time to first text on the same 16K document from 284.1 to 42.7 seconds. All [3,160 checks](results/isolation/cpu-fa.csv) passed. |
+| GPU performance | 🟡 Improved | The optional [Q4_0 kernel](ISOLATION.md#opencl-q4_0) raised throughput from 488 to 606 tokens/s (+24%) on 2,048-token prompts. The goal is 700 tokens/s. |
+| GPU accuracy | 🔴 Unresolved | [Baseline](results/isolation/precision-guard.csv) and [tuned](results/isolation/precision-tile48.csv) OpenCL each missed one of eight full-logit checks after transferring the 2,048-token prompt state to CPU. |
+| Hexagon precision | 🟢 Workaround validated | FP16 matrix operations with CPU attention passed [32 repeated checks](results/isolation/htp20.csv) on four prompts up to 2,048 tokens. Longer inputs still need validation. |
+| Qwen4 and Nemotron Cascade 3 | 🟡 Partial | [Selected experts ran on OpenCL](FOLLOWUP.md#model-placement-and-timing). CPU generation was faster for both models. [Hexagon placement](STUDY.md#where-hexagon-ran-on-the-large-models) also varied by operation. |
+
+## Upstream status
+
+- **Submitted** — [Our Q4_K fix, #35252](https://github.com/ggml-org/llama.cpp/pull/35252), is open with one approval and [another review requested](https://github.com/ggml-org/llama.cpp/pull/35252#issuecomment-7874013211). This patch alone does not enable GPU detection.
+- **Queued** — The [argsort fix](patches/argsort.patch) is next after #35252 merges. See the [OpenCL patch queue](UPSTREAM.md) for the remaining candidates.
+- **To benchmark** — Two existing upstream PRs, [#33924](https://github.com/ggml-org/llama.cpp/pull/33924) and [#21958](https://github.com/ggml-org/llama.cpp/pull/21958), propose SVE support for the CPU matrix routine. Both are open.
+
+Next we’ll investigate the OpenCL accuracy mismatch, test the Hexagon workaround on longer prompts and larger models, and compare the SVE proposals with our local NEON fix.
+
+[Work plan](PLAN.md) · [Local service](SERVICE.md) · [Benchmark methods and results](ISOLATION.md)
 
 ![OpenCL and Vulkan on Snapdragon X2](opencl-vulkan-whiteboard.png)
 
-On Llama 3.2 1B Q4_0, the patched OpenCL backend processed 2,048-token prompts at **465 tokens/s**, ahead of CPU (360) and behind Vulkan (673). CPU won at 512 tokens and during short generation. See [measurements, correctness tests and limitations](FINDINGS.md).
+The [initial benchmarks](FINDINGS.md) used the slower CPU build. For current comparisons, use the [corrected CPU baseline](ISOLATION.md#cpu-flash-attention).
 
 ## Stock application compatibility
 
