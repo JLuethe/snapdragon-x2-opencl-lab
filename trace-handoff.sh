@@ -3,7 +3,7 @@ set -euo pipefail
 cd "$(dirname "$0")"
 ulimit -c 0
 model=$(realpath "${1:?provide the 1B Q4_0 model}")
-mode=${2:?select htp, guard or tile48}
+mode=${2:?select htp or an OpenCL test module}
 tmp=$(mktemp -d .lab/trace-XXXXXX)
 trap 'rm -rf "$tmp"' EXIT
 opts=()
@@ -18,7 +18,7 @@ htp)
     opts=(env LAB_LONG=1 GGML_HEXAGON_MM_SELECT=2 GGML_HEXAGON_FA_SELECT=0
         LD_LIBRARY_PATH="$lib:$root/fastrpc-src/src/.libs" ADSP_LIBRARY_PATH="$lib" LAB_BACKEND_DIR="$lib")
     ;;
-guard|tile48)
+guard|tile128|q8match|half-a|half-b|tile48)
     includes=(-I.lab/stock/include -I.lab/stock/ggml/include)
     lib="$PWD/.lab/host/bin"
     dev=GPUOpenCL

@@ -1,0 +1,15 @@
+diff --git a/ggml/src/ggml-opencl/kernels/mul_mv_f16_f32_l4.cl b/ggml/src/ggml-opencl/kernels/mul_mv_f16_f32_l4.cl
+index 5cde55c..d4ddcf1 100644
+--- a/ggml/src/ggml-opencl/kernels/mul_mv_f16_f32_l4.cl
++++ b/ggml/src/ggml-opencl/kernels/mul_mv_f16_f32_l4.cl
+@@ -185,8 +185,10 @@ kernel void kernel_mul_mat_f16_f32_l4_dr(
+ #define MUL_MAT_F16_F32_L4_DR_LS_R2_MAX 8
+ 
+ #ifdef ADRENO_GPU
++#if defined(cl_qcom_subgroup_shuffle) && defined(cl_khr_subgroup_shuffle)
+ #pragma OPENCL EXTENSION cl_qcom_subgroup_shuffle : enable
+ #define sub_group_shuffle_xor(val, mask) qcom_sub_group_shuffle_xor((val), (mask), CLK_SUB_GROUP_SHUFFLE_WIDTH_WAVE_SIZE_QCOM, 0.0f)
++#endif
+ 
+ REQD_SUBGROUP_SIZE_64
+ kernel void kernel_mul_mat_f16_f32_l4_dr_ls(

@@ -1,0 +1,29 @@
+#!/usr/bin/env bash
+# Private diagnostic modules. Leave guard and tile48 intact for matched controls.
+set -euo pipefail
+cd "$(dirname "$0")"
+mode=${1:?tile128, q8match, half-a or half-b}
+case "$mode" in tile128|q8match|half-a|half-b) ;; *) exit 2;; esac
+tree=.lab/$mode-src
+mkdir -p "$tree"
+cp -a .lab/guard-src/. "$tree/"
+kernel=$tree/ggml/src/ggml-opencl/kernels/mul_mm_q4_0_f32_l4_lm.cl
+if [[ $mode == tile128 ]]; then
+    sed -i 's/local float buf/local half buf/g; s/^#define BM 64$/#define BM 128/' "$kernel"
+    host=$tree/ggml/src/ggml-opencl/ops/mul_mat.cpp
+    sed -i '/cl_kernel kernel = backend_ctx->mul_mat.kernel_mul_mm_q4_0_f32_l4_lm;/,/enqueue_ndrange_kernel/ {
+        s/nth0 = 128/nth0 = 256/
+        s/CEIL_DIV(ne01, 64)/CEIL_DIV(ne01, 128)/
+    }' "$host"
+    grep -A35 'cl_kernel kernel = backend_ctx->mul_mat.kernel_mul_mm_q4_0_f32_l4_lm;' "$host" | grep 'CEIL_DIV(ne01, 128)'
+    grep '^#define BM 128' "$kernel"
+elif [[ $mode == q8match ]]; then
+    git apply --directory="$tree" patches/q8match.patch
+else
+    sed -i "s/local float buf_${mode#half-}/local half buf_${mode#half-}/" "$kernel"
+fi
+cmake -S "$tree" -B ".lab/$mode-module" -DCMAKE_BUILD_TYPE=Release -DGGML_OPENMP=OFF \
+    -DLLAMA_BUILD_TESTS=OFF -DLLAMA_BUILD_SERVER=OFF -DGGML_BACKEND_DL=ON \
+    -DGGML_OPENCL=ON -DOpenCL_INCLUDE_DIR="$PWD/.lab/root/usr/include" \
+    -DGGML_OPENCL_USE_ADRENO_KERNELS=OFF -DGGML_OPENCL_USE_ADRENO_BIN_KERNELS=OFF
+cmake --build ".lab/$mode-module" -j6 --target ggml-opencl

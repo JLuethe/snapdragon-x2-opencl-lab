@@ -19,7 +19,8 @@
 
 int main(int argc, char **argv) {
     const bool blocks = argc == 4 && std::string(argv[3]) == "blocks";
-    if (argc != 3 && !blocks)
+    const bool large = argc == 4 && std::string(argv[3]) == "large";
+    if (argc != 3 && !blocks && !large)
         return 2;
     cl_platform_id platform;
     cl_device_id device;
@@ -51,15 +52,18 @@ int main(int argc, char **argv) {
         return m;
     };
     cl_mem a = upload(q), b = upload(d), c = upload(x), out = upload(y);
-    puts(blocks ? "bm,bn,tm,tn,group,storage,median_ms" : "layout,tm,tn,group,storage,median_ms");
-    for (int bm : {32, 64})
-    for (int bn : {32, 64})
+    puts((blocks || large) ? "bm,bn,tm,tn,group,storage,median_ms" : "layout,tm,tn,group,storage,median_ms");
+    for (int bm : {32, 64, 128})
+    for (int bn : {32, 64, 128})
     for (int layout : {1, 2})
         for (int tm : {2, 4, 8})
             for (int tn : {2, 4, 8})
                 for (bool half : {false, true}) {
-                    if (!blocks && (bm != 64 || bn != 64 || tm == 2 || tn == 2)) continue;
+                    if (!large && (bm == 128 || bn == 128)) continue;
+                    if (large && (layout != 1 || bm < 64 || bn < 64 || tm < 4 || tn < 4 || !half)) continue;
+                    if (!blocks && !large && (bm != 64 || bn != 64 || tm == 2 || tn == 2)) continue;
                     const size_t w = bm*bn / (tm*tn);
+                    if (large && w > 256) continue;
                     if (blocks && (layout != 1 || w < 64 || w > 256 || w > size_t(bm * 4) || w > size_t(bn * 8) || tm*tn > 32)) continue;
                     std::ifstream file(argv[layout]);
                     std::string src{std::istreambuf_iterator<char>(file), {}};
@@ -116,7 +120,7 @@ int main(int argc, char **argv) {
                             return 3;
                     }
                     std::sort(times.begin(), times.end());
-                    if (blocks) printf("%d,%d,", bm, bn);
+                    if (blocks || large) printf("%d,%d,", bm, bn);
                     else printf("%s,", layout == 1 ? "plain" : "strided");
                     printf("%d,%d,%zu,%s,%.4f\n", tm, tn, w,
                            half ? "f16" : "f32", times[2]);

@@ -1,0 +1,17 @@
+run,commit,backend,model,threads,ngl,cpu_moe,repack,fa,pp,tg,depth,trial,tokens_per_second
+expert-cascade-cpu-pp256,5ceda6d,CPU,nemotron_h_moe 31B.A3.5B Q4_K - Medium,12,0,0,False,1,256,0,0,1,109.051
+expert-cascade-cpu-pp256,5ceda6d,CPU,nemotron_h_moe 31B.A3.5B Q4_K - Medium,12,0,0,False,1,256,0,0,2,112.002
+expert-cascade-cpu-pp256,5ceda6d,CPU,nemotron_h_moe 31B.A3.5B Q4_K - Medium,12,0,0,False,1,0,16,0,1,47.9031
+expert-cascade-cpu-pp256,5ceda6d,CPU,nemotron_h_moe 31B.A3.5B Q4_K - Medium,12,0,0,False,1,0,16,0,2,47.395
+expert-cascade-fast-pp256,5ceda6d,OpenCL,nemotron_h_moe 31B.A3.5B Q4_K - Medium,12,0,0,False,1,256,0,0,1,93.7313
+expert-cascade-fast-pp256,5ceda6d,OpenCL,nemotron_h_moe 31B.A3.5B Q4_K - Medium,12,0,0,False,1,256,0,0,2,93.7779
+expert-cascade-fast-pp256,5ceda6d,OpenCL,nemotron_h_moe 31B.A3.5B Q4_K - Medium,12,0,0,False,1,0,16,0,1,30.951
+expert-cascade-fast-pp256,5ceda6d,OpenCL,nemotron_h_moe 31B.A3.5B Q4_K - Medium,12,0,0,False,1,0,16,0,2,31.999
+expert-qwen-cpu-pp256,5ceda6d,CPU,qwen4exp 35B.A3B IQ4_XS - 4.25 bpw,12,0,0,False,1,256,0,0,1,108.855
+expert-qwen-cpu-pp256,5ceda6d,CPU,qwen4exp 35B.A3B IQ4_XS - 4.25 bpw,12,0,0,False,1,256,0,0,2,107.459
+expert-qwen-cpu-pp256,5ceda6d,CPU,qwen4exp 35B.A3B IQ4_XS - 4.25 bpw,12,0,0,False,1,0,16,0,1,35.2422
+expert-qwen-cpu-pp256,5ceda6d,CPU,qwen4exp 35B.A3B IQ4_XS - 4.25 bpw,12,0,0,False,1,0,16,0,2,32.493
+expert-qwen-fast-pp256,5ceda6d,OpenCL,qwen4exp 35B.A3B IQ4_XS - 4.25 bpw,12,0,0,False,1,256,0,0,1,106.54
+expert-qwen-fast-pp256,5ceda6d,OpenCL,qwen4exp 35B.A3B IQ4_XS - 4.25 bpw,12,0,0,False,1,256,0,0,2,102.556
+expert-qwen-fast-pp256,5ceda6d,OpenCL,qwen4exp 35B.A3B IQ4_XS - 4.25 bpw,12,0,0,False,1,0,16,0,1,20.4045
+expert-qwen-fast-pp256,5ceda6d,OpenCL,qwen4exp 35B.A3B IQ4_XS - 4.25 bpw,12,0,0,False,1,0,16,0,2,18.5472

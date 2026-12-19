@@ -4,8 +4,8 @@ set -euo pipefail
 lab=$(cd "$(dirname "$0")" && pwd)
 mode=${1:-}
 case "$mode" in
-    cpu|upstream|x2|pr34503|profile|guard|lab|fast|tile32|tile16|tile48|prefill|q6-rows|vulkan) shift ;;
-    *) echo 'Usage: stock-run cpu|upstream|x2|pr34503|profile|guard|lab|fast|tile32|tile16|tile48|prefill|q6-rows|vulkan llama-bench|llama-completion|llama-server|test-backend-ops [args...]' >&2; exit 2 ;;
+    cpu|upstream|x2|pr34503|profile|guard|tile128|q8match|half-a|half-b|lab|fast|tile32|tile16|tile48|prefill|q6-rows|vulkan) shift ;;
+    *) echo 'Usage: stock-run cpu|upstream|x2|pr34503|profile|guard|tile128|q8match|half-a|half-b|lab|fast|tile32|tile16|tile48|prefill|q6-rows|vulkan llama-bench|llama-completion|llama-server|test-backend-ops [args...]' >&2; exit 2 ;;
 esac
 case "${1:-}" in
     llama-bench|llama-completion|llama-server|test-backend-ops) bin="$lab/.lab/host/bin/$1"; shift ;;
@@ -23,7 +23,9 @@ module="$lab/.lab/$mode-module/bin/libggml-opencl.so"
 [[ -r $module ]] || { echo "Missing $module" >&2; exit 1; }
 # Keep compiled programs from different kernel sources separate.
 opts=()
-if [[ $mode != upstream && $mode != guard && $mode != lab && $mode != fast && $mode != tile32 && $mode != tile16 && $mode != tile48 ]]; then opts=(LAB_RUSTICL=1); fi
+case $mode in
+    x2|pr34503|profile|prefill|q6-rows) opts=(LAB_RUSTICL=1) ;;
+esac
 cmd=("$bin" "$@")
 if [[ $mode == profile ]]; then cmd=(bash -c 'cd /tmp && exec "$@"' _ "$bin" "$@"); fi
 exec "$lab/rusticl" env -u LAB_RUSTICL "${opts[@]}" GGML_BACKEND_PATH="$module" \

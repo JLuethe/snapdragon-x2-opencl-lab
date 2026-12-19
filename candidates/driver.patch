@@ -1,0 +1,42 @@
+diff --git a/ggml/src/ggml-opencl/cl-common.h b/ggml/src/ggml-opencl/cl-common.h
+index 83677dc..a2dd86e 100644
+--- a/ggml/src/ggml-opencl/cl-common.h
++++ b/ggml/src/ggml-opencl/cl-common.h
+@@ -121,6 +121,7 @@ enum ADRENO_CL_COMPILER_TYPE {
+     E031,
+     E17,
+     DX,
++    RUSTICL,
+ };
+ 
+ struct ggml_cl_version {
+diff --git a/ggml/src/ggml-opencl/ggml-opencl.cpp b/ggml/src/ggml-opencl/ggml-opencl.cpp
+index a794b86..43b9542 100644
+--- a/ggml/src/ggml-opencl/ggml-opencl.cpp
++++ b/ggml/src/ggml-opencl/ggml-opencl.cpp
+@@ -783,7 +783,12 @@ static ggml_backend_opencl_context * ggml_cl_init(ggml_backend_dev_t dev) {
+     driver_version[driver_version_str_size] = '\0';
+     backend_ctx->driver_version = driver_version.data();
+ 
+-    backend_ctx->adreno_cl_compiler_version = get_adreno_cl_compiler_version(driver_version.data());
++    // Rusticl reports a Mesa version rather than a Qualcomm compiler revision.
++    if (backend_ctx->gpu_family == GPU_FAMILY::ADRENO && dev_ctx->platform_name == "rusticl") {
++        backend_ctx->adreno_cl_compiler_version = { RUSTICL };
++    } else {
++        backend_ctx->adreno_cl_compiler_version = get_adreno_cl_compiler_version(driver_version.data());
++    }
+     backend_ctx->has_vector_subgroup_broadcast =
+         (backend_ctx->adreno_cl_compiler_version.type == E031 && backend_ctx->adreno_cl_compiler_version.major >= 47) ||
+         (backend_ctx->adreno_cl_compiler_version.type == DX   && backend_ctx->adreno_cl_compiler_version.major >= 17) ||
+diff --git a/ggml/src/ggml-opencl/ops/mul_mat.cpp b/ggml/src/ggml-opencl/ops/mul_mat.cpp
+index 3c146e2..fc4ac7d 100644
+--- a/ggml/src/ggml-opencl/ops/mul_mat.cpp
++++ b/ggml/src/ggml-opencl/ops/mul_mat.cpp
+@@ -97,6 +97,7 @@ void ggml_cl_load_kernels_mul_mat(ggml_backend_opencl_context * backend_ctx) {
+     // those compiler versions since it is anyway not used for Adreno.
+     if (backend_ctx->gpu_family != ADRENO ||
+         backend_ctx->adreno_cl_compiler_version.newer_than_or_same(E031, 38, 11, 0) ||
++        backend_ctx->adreno_cl_compiler_version.type == RUSTICL ||
+         backend_ctx->adreno_cl_compiler_version.type == E17 ||
+         backend_ctx->adreno_cl_compiler_version.type == DX) {
+ #ifdef GGML_OPENCL_EMBED_KERNELS

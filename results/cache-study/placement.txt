@@ -1,0 +1,2 @@
+node #2256 (MUL_MAT_ID):        ffn_moe_up-51 (  43K) [OpenC         ] use=1,c=1: blk.51.ffn_up_exps.w ( 418M) [OpenC         ] OpenCL#attn_norm-51  (  10K) [ NULL         ]      ffn_moe_topk-51 (   0K) [OpenC         ]
+node #5366 (MUL_MAT_ID):      ffn_moe_gate-39 (  16K) [OpenC         ] use=1,c=1: blk.39.ffn_gate_exps ( 136M) [OpenC         ] OpenCL#hc_mixed-39 ( (   8K) [ NULL         ]      ffn_moe_topk-39 (   0K) [OpenC         ]

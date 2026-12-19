@@ -1,0 +1,16 @@
+run,commit,backend,model,threads,ngl,cpu_moe,repack,fa,pp,tg,depth,trial,tokens_per_second
+speed-guard,5ceda6d,OpenCL,llama 1B Q4_0,12,99,0,True,1,2048,0,0,1,470.835
+speed-guard,5ceda6d,OpenCL,llama 1B Q4_0,12,99,0,True,1,2048,0,0,2,478.595
+speed-guard,5ceda6d,OpenCL,llama 1B Q4_0,12,99,0,True,1,2048,0,0,3,488.61
+speed-half-a,5ceda6d,OpenCL,llama 1B Q4_0,12,99,0,True,1,2048,0,0,1,446.015
+speed-half-a,5ceda6d,OpenCL,llama 1B Q4_0,12,99,0,True,1,2048,0,0,2,454.82
+speed-half-a,5ceda6d,OpenCL,llama 1B Q4_0,12,99,0,True,1,2048,0,0,3,455.412
+speed-half-b,5ceda6d,OpenCL,llama 1B Q4_0,12,99,0,True,1,2048,0,0,1,489.49
+speed-half-b,5ceda6d,OpenCL,llama 1B Q4_0,12,99,0,True,1,2048,0,0,2,510.575
+speed-half-b,5ceda6d,OpenCL,llama 1B Q4_0,12,99,0,True,1,2048,0,0,3,513.761
+speed-tile48,5ceda6d,OpenCL,llama 1B Q4_0,12,99,0,True,1,2048,0,0,1,581.658
+speed-tile48,5ceda6d,OpenCL,llama 1B Q4_0,12,99,0,True,1,2048,0,0,2,587.487
+speed-tile48,5ceda6d,OpenCL,llama 1B Q4_0,12,99,0,True,1,2048,0,0,3,564.902
+speed-q8match,5ceda6d,OpenCL,llama 1B Q4_0,12,99,0,True,1,2048,0,0,1,529.892
+speed-q8match,5ceda6d,OpenCL,llama 1B Q4_0,12,99,0,True,1,2048,0,0,2,516.453
+speed-q8match,5ceda6d,OpenCL,llama 1B Q4_0,12,99,0,True,1,2048,0,0,3,512.92

@@ -1,0 +1,32 @@
+diff --git a/ggml/src/ggml-opencl/ggml-opencl.cpp b/ggml/src/ggml-opencl/ggml-opencl.cpp
+index a794b86..cd1fe32 100644
+--- a/ggml/src/ggml-opencl/ggml-opencl.cpp
++++ b/ggml/src/ggml-opencl/ggml-opencl.cpp
+@@ -693,13 +693,20 @@ static bool ggml_opencl_is_device_supported(ggml_backend_dev_t dev) {
+         return false;
+     }
+ 
+-    // If OpenCL 3.0 is supported, then check for cl_khr_subgroups, which becomes
+-    // optional in OpenCL 3.0 (cl_khr_subgroup is mandatory in OpenCL 2.x)
+-    if (opencl_c_version.major == 3 && strstr(ext_buffer.data(), "cl_khr_subgroups") == NULL &&
+-        strstr(ext_buffer.data(), "cl_intel_subgroups") == NULL) {
+-        GGML_LOG_WARN("ggml_opencl: device does not support subgroups (cl_khr_subgroups or cl_intel_subgroups) "
+-            "(note that subgroups is an optional feature in OpenCL 3.0)\n");
+-        return false;
++    // Core subgroups are optional in OpenCL 3.0 and need not be listed as an extension.
++    if (opencl_c_version.major >= 3 && !strstr(ext_buffer.data(), "cl_khr_subgroups") &&
++        !strstr(ext_buffer.data(), "cl_intel_subgroups")) {
++        cl_uint max_subgroups = 0;
++#ifdef CL_DEVICE_MAX_NUM_SUB_GROUPS
++        if (clGetDeviceInfo(dev_ctx->device, CL_DEVICE_MAX_NUM_SUB_GROUPS, sizeof(max_subgroups),
++                            &max_subgroups, nullptr) != CL_SUCCESS) {
++            max_subgroups = 0;
++        }
++#endif
++        if (max_subgroups == 0) {
++            GGML_LOG_WARN("ggml_opencl: device does not report subgroup support\n");
++            return false;
++        }
+     }
+ 
+     clGetDeviceInfo(dev_ctx->device, CL_DEVICE_GLOBAL_MEM_SIZE, sizeof(size_t), &dev_ctx->global_mem_size, NULL);

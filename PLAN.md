@@ -6,6 +6,8 @@ The next decision is whether a device can shorten time to first text without com
 
 [First eight-step traces](results/handoff/README.md) reproduced both discrepancies. CPU state round trips matched at all 24 checkpoints. Both OpenCL builds changed the top token at step 7. Keep current routing limits and inspect layer outputs next.
 
+[Layer isolation and performance study](CACHE-STUDY.md) covers the eight requested engineering workstreams. The baseline and tuned device handoffs still have numerical misses. OpenCL passed 26 of 27 checks with five layers and 27 of 27 with two layers and automatic operation offload disabled. Keep the service defaults unchanged. See the [three further portability experiments](candidates/README.md) before considering upstream submissions.
+
 ### Upstream queue and monitoring
 
 [Q4_K #35252](https://github.com/ggml-org/llama.cpp/pull/35252) was open with one approval and another review required at the last manual check on December 19. On the lab machine the enabled user timer `x2-argsort-35252.timer` checks GitHub every 30 minutes while the user manager is running. Inspect it with `systemctl --user list-timers x2-argsort-35252.timer` and `journalctl --user -u x2-argsort-35252.service -n 15`.
@@ -16,9 +18,9 @@ Only the previously approved argsort submission is automatic on merge. Its watch
 
 | ID | Work | Evidence required |
 |---|---|---|
-| 1 | In progress · localize the OpenCL 2K mismatch | Compare baseline and tile48 with CPU on the same history. Capture eight steps, the CPU state round trip, normalized mean squared error (NMSE), top token and probability distance. Retain the original NMSE limit of 0.001. |
-| 2 | In progress · investigate Hexagon 16K | Reproduce FP16 matrix operations with CPU attention. Compare the first eight continuations with a CPU round trip. Repeat with different documents at 16K and 32K before changing routing. |
-| 3 | Trace layer differences | Compare matched CPU and device activations and KV entries. Locate the first divergent layer and operation, then reduce it to an operation test. |
+| 1 | [2K split tested on three histories](CACHE-STUDY.md#placement-experiments) · expand coverage | The two-layer trial passed 27/27 but trailed CPU. Repeat with longer inputs. Retain the normalized mean squared error (NMSE) limit of 0.001 and compare preferred tokens separately. |
+| 2 | [16K split tested](results/cache-study/split-htp-5.csv) · investigate remaining misses | Reproduce FP16 matrix operations with CPU attention. Compare the first eight continuations with a CPU round trip. Repeat with different documents at 16K and 32K before changing routing. |
+| 3 | [Isolated cache differences](CACHE-STUDY.md#state-transfer-and-layer-isolation) · trace earlier activations | Compare matched CPU and device activations and KV entries. Locate the first divergent layer and operation, then reduce it to an operation test. |
 | 4 | Verify subgroup widths | Record actual subgroup count and width across kernels, local sizes and prompt shapes. Reject unsupported dispatches safely. |
 | 5 | Expand regression coverage | Sweep code, documents and reasoning prompts, multiple seeds, lengths and quantizations. Keep unsupported cases separate from failures. |
 
@@ -26,12 +28,12 @@ Only the previously approved argsort submission is automatic on merge. Its watch
 
 | ID | Work | Evidence required |
 |---|---|---|
-| 6 | Optimize Q4_0 | Compare matched pp2048 runs against 488 and 606 tokens/s. Target 700 with passing accuracy checks and no decode regression. |
-| 7 | Profile bandwidth and compute | Measure sustained GPU reads, copies and matrix throughput. Compare with CPU and quantify time in the hottest kernels. Label estimates separately from hardware counters. |
+| 6 | [tile128 reached 655 tokens/s](CACHE-STUDY.md#full-model-tile-trial) | Repeat matched pp2048 runs and evaluate decode. Target 700 with passing accuracy checks and no decode regression. |
+| 7 | [Bandwidth measured](CACHE-STUDY.md#bandwidth) · correlate with kernel time | Measure sustained GPU reads, copies and matrix throughput. Compare with CPU and quantify time in the hottest kernels. Label estimates separately from hardware counters. |
 | 8 | Tune flash attention | Benchmark long-context attention against existing generic and applicable upstream kernels. Check reference outputs and placement. |
 | 9 | Reduce launch overhead | Measure queue and execution times at small batch sizes. Test safe fusion or batching on the largest contributor. |
 | 10 | Analyze Q4_K and Q6_K | Profile repacking and matrix operations separately, including tail rows. Validate larger models against CPU before accepting changes. |
-| 11 | Measure sustained behavior | Loop matched workloads after warmup. Record frequency, temperature, power source, elapsed time and rate decay. |
+| 11 | [16 trials logged](CACHE-STUDY.md#sustained-load-and-power) · repeat over longer intervals | Loop matched workloads after warmup. Record frequency, temperature, power source, elapsed time and rate decay. |
 
 ### Candidate contributions
 
@@ -39,9 +41,9 @@ For each candidate, check current upstream and related work, isolate a reproduci
 
 | ID | Candidate | Next check |
 |---|---|---|
-| 12 | Subgroup detection | Compare extension strings, core OpenCL C features and reported limits. Include a negative device case. |
-| 13 | Shuffle fallback | Preserve Qualcomm intrinsics when available. Test Khronos-only and unavailable paths. |
-| 14 | Driver detection | Separate runtime capabilities from the Adreno device name and verify selection with Mesa and vendor evidence. |
+| 12 | [Detection prototype](candidates/discovery.patch) | Compare extension strings, core OpenCL C features and reported limits. Include a negative device case. |
+| 13 | [Shuffle prototype](candidates/shuffle.patch) | Preserve Qualcomm intrinsics when available. Test Khronos-only and unavailable paths. |
+| 14 | [Compiler identification prototype](candidates/driver.patch) | Separate runtime capabilities from the Adreno device name and verify selection with Mesa and vendor evidence. |
 | 15 | Subgroup validation | Use item 4 to design a per-kernel check and safe fallback for incompatible widths. |
 | 16 | ARM SVE flash attention | Compare the local 6.65x result with [#33924](https://github.com/ggml-org/llama.cpp/pull/33924) and [#21958](https://github.com/ggml-org/llama.cpp/pull/21958). Check tail columns and avoid duplicating ongoing work. |
 | 17 | Hybrid OpenCL execution | Revisit the scheduler prototype, including CPU repacking, repeated tensor writes and transfer overhead. Require verified placement and a measured end-to-end benefit. |
@@ -50,13 +52,13 @@ For each candidate, check current upstream and related work, isolate a reproduci
 
 | ID | Work | Evidence required |
 |---|---|---|
-| 18 | Qwen4 35B A3B | Compare expert placement and prefill at matched quantization. Trace actual routed operations and measure CPU generation. |
-| 19 | Nemotron Cascade 3 | Expand the two-layer GPU expert check to more layers and token histories. Compare logits, memory and speed with CPU. |
+| 18 | [Qwen4 pp256 tested](CACHE-STUDY.md#larger-models) | Compare expert placement and prefill at matched quantization. Trace actual routed operations and measure CPU generation. |
+| 19 | [Cascade pp256 tested](CACHE-STUDY.md#larger-models) | Expand the two-layer GPU expert check to more layers and token histories. Compare logits, memory and speed with CPU. |
 | 20 | Hexagon prefill and CPU decode | Validate longer histories and file-based service handoffs after item 2. Keep the current opt-in limit until validated. |
 | 21 | OpenCL prefill and CPU decode | Include export, import and first generated tokens. Find the crossover against tuned CPU or report none. |
 | 22 | Four-backend comparison | Re-run CPU, Vulkan, OpenCL and Hexagon on identical tokens and weights. Publish paired medians, variation, first-text latency, decode, accuracy and actual placement. |
 | 23 | Capacity | Increase model size and context separately. Track resident and shared allocations, stop with headroom and document the last stable configuration. |
-| 24 | Energy | Integrate measured power over matched prefill and decode runs. Report joules/token and tokens/watt with sampling method, idle baseline and sensor limitations. |
+| 24 | [Battery readings only](results/cache-study/thermal.csv) | Integrate measured power over matched prefill and decode runs. Report joules/token and tokens/watt with sampling method, idle baseline and sensor limitations. |
 
 ### Project and community
 

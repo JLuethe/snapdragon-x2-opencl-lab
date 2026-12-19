@@ -1,0 +1,49 @@
+--- a/ggml/src/ggml-opencl/kernels/mul_mm_q4_0_f32_l4_lm.cl
++++ b/ggml/src/ggml-opencl/kernels/mul_mm_q4_0_f32_l4_lm.cl
+@@ -59,11 +59,8 @@
+ 
+     const int loadr_a = get_local_id(0) % (BK / LOAD_VEC_A);
+     const int loadc_a = get_local_id(0) / (BK / LOAD_VEC_A);
+-    const int loadr_b = get_local_id(0) % (BK / LOAD_VEC_B);
+-    const int loadc_b = get_local_id(0) / (BK / LOAD_VEC_B);
+ 
+     const int loadstride_a = get_local_size(0) * LOAD_VEC_A / BK;
+-    const int loadstride_b = get_local_size(0) * LOAD_VEC_B / BK;
+ 
+     int pos_a = (batch_idx_a * batch_stride_a + ir * BM * stride_a) / LOAD_VEC_A;
+     int pos_b = (batch_idx   * batch_stride_b + ic * BN * stride_b) / LOAD_VEC_B;
+@@ -109,18 +106,22 @@
+             }
+         }
+ 
+-        for (int l = 0; l < BN; l += loadstride_b) {
+-            if (ic*BN + loadc_b + l < ne11) {
+-                int idx = pos_b + (loadc_b + l) * stride_b / LOAD_VEC_B + loadr_b;
+-                buf_b[(loadr_b * LOAD_VEC_B + 0) * BN + loadc_b + l] = src1[idx].s0;
+-                buf_b[(loadr_b * LOAD_VEC_B + 1) * BN + loadc_b + l] = src1[idx].s1;
+-                buf_b[(loadr_b * LOAD_VEC_B + 2) * BN + loadc_b + l] = src1[idx].s2;
+-                buf_b[(loadr_b * LOAD_VEC_B + 3) * BN + loadc_b + l] = src1[idx].s3;
+-            } else {
+-                buf_b[(loadr_b * LOAD_VEC_B + 0) * BN + loadc_b + l] = 0.0f;
+-                buf_b[(loadr_b * LOAD_VEC_B + 1) * BN + loadc_b + l] = 0.0f;
+-                buf_b[(loadr_b * LOAD_VEC_B + 2) * BN + loadc_b + l] = 0.0f;
+-                buf_b[(loadr_b * LOAD_VEC_B + 3) * BN + loadc_b + l] = 0.0f;
++        // Match the CPU Q8_0 activation rounding in 32-element blocks.
++        if (tid < BN) {
++            float4 x[8];
++            float4 peak = 0.0f;
++            for (int j = 0; j < 8; ++j) {
++                x[j] = ic*BN + tid < ne11 ? src1[pos_b + tid*stride_b/4 + j] : (float4)0.0f;
++                peak = fmax(peak, fabs(x[j]));
++            }
++            float d = fmax(fmax(peak.x, peak.y), fmax(peak.z, peak.w))/127.0f;
++            float inv = d > 0.0f ? 1.0f/d : 0.0f;
++            float scale = convert_float(convert_half_rte(d));
++            for (int j = 0; j < 8; ++j) {
++                float4 q = rint(x[j]*inv)*scale;
++                for (int r = 0; r < 4; ++r) {
++                    buf_b[(4*j + r)*BN + tid] = q[r];
++                }
+             }
+         }
+ 

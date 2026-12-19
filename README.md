@@ -14,8 +14,8 @@ These results come from one Zenbook A16 running native Linux. “Fixed locally�
 | GPU detection | ✅ Fixed locally | The [stock module](results/modules/upstream.devices) rejected the device at subgroup detection. The [patched module](results/followup/width.txt) recognized it. |
 | Kernel compilation | ✅ Fixed locally | Fixed the [Q4_K address space](results/followup/compiler.txt) and two [argsort pointer casts](results/study/argsort-compiler.txt) that Rusticl rejected. |
 | CPU performance | ✅ Fixed locally | Avoiding a scalar [flash-attention path](ISOLATION.md#cpu-flash-attention) cut time to first text on the same 16K document from 284.1 to 42.7 seconds. All [3,160 checks](results/isolation/cpu-fa.csv) passed. |
-| GPU performance | 🟡 Improved | The optional [Q4_0 kernel](ISOLATION.md#opencl-q4_0) raised throughput from 488 to 606 tokens/s (+24%) on 2,048-token prompts. The goal is 700 tokens/s. |
-| GPU accuracy | 🔴 Unresolved | [Baseline](results/isolation/precision-guard.csv) and [tuned](results/isolation/precision-tile48.csv) OpenCL each missed one of eight full-logit checks after transferring the 2,048-token prompt state to CPU. |
+| GPU performance | 🟡 Improved | The [128 × 64 tile](CACHE-STUDY.md#full-model-tile-trial) averaged 655 vs 537 tokens/s (+22%) for tile48 in a matched 2,048-token trial. The goal is 700 tokens/s. |
+| GPU accuracy | 🔴 Unresolved | [tile48 and tile128](results/cache-study/tile128.csv) missed three of nine logit checks on the same 2K document. The preferred token changed at step 7. |
 | Hexagon precision | 🟡 Mixed results | FP16 matrix operations with CPU attention passed [32 short checks](results/isolation/htp20.csv). The [16K handoff missed one tolerance, while 32K passed both](SPRINT.md#hexagon-at-16k-and-32k). |
 | Qwen4 and Nemotron Cascade 3 | 🟡 Partial | [Selected experts ran on OpenCL](FOLLOWUP.md#model-placement-and-timing). CPU generation was faster for both models. [Hexagon placement](STUDY.md#where-hexagon-ran-on-the-large-models) also varied by operation. |
 
@@ -25,7 +25,7 @@ These results come from one Zenbook A16 running native Linux. “Fixed locally�
 - **Queued** — The [argsort fix](patches/argsort.patch) is next after #35252 merges. See the [OpenCL patch queue](UPSTREAM.md) for the remaining candidates.
 - **Benchmarked locally** — We tested the matrix headers from [#33924](https://github.com/ggml-org/llama.cpp/pull/33924) and [#21958](https://github.com/ggml-org/llama.cpp/pull/21958) against our NEON control. See [CPU throughput and numerical checks](SPRINT.md#cpu-comparison).
 
-[Eight-step handoff tests](results/handoff/README.md) reproduced both accuracy discrepancies. Both OpenCL builds changed the top token at step 7. All 24 CPU-only continuation checks matched exactly. Next we’ll compare layer outputs and repeat on more prompts. See the [active plan](PLAN.md) and [three prepared upstream fixes](submissions/README.md).
+[Eight-step handoff tests](results/handoff/README.md) reproduced both accuracy discrepancies. Both OpenCL builds changed the top token at step 7. All 24 CPU-only continuation checks matched exactly. The [two-layer OpenCL configuration](CACHE-STUDY.md#placement-experiments) passed 27/27 logit checks across three 2K prompts. It processed prompts at 1,310 tokens/s versus 1,515 for the matched CPU control. The 655 tokens/s full-offload configuration still misses the accuracy gate. See the [active plan](PLAN.md) and [three prepared upstream fixes](submissions/README.md).
 
 [Work plan](PLAN.md) · [Local service](SERVICE.md) · [Benchmark methods and results](ISOLATION.md) · [Acknowledgments](#acknowledgments)
 

@@ -24,10 +24,12 @@ gpu = [z for z in zones if read(z / "type").startswith("gpuss")]
 cpu = [z for z in zones if read(z / "type").startswith("cpu-")]
 battery = Path("/sys/class/power_supply/qcom-battmgr-bat")
 prefix = ".lab/sustained-" + sys.argv[1]
+gpu_freq = Path("/sys/class/devfreq/3d00000.gpu/cur_freq")
+usb = battery.parent / "qcom-battmgr-usb" / "online"
 with open(prefix + ".csv", "w") as out:
     writer = csv.writer(out, lineterminator="\n")
     writer.writerow(
-        ["seconds", "gpu_max_C", "cpu_max_C", "battery_status", "battery_power_uW"]
+        ["seconds", "gpu_max_C", "cpu_max_C", "battery_status", "battery_power_uW", "gpu_hz", "usb_online"]
     )
     start = time.monotonic()
     with subprocess.Popen(
@@ -54,6 +56,8 @@ with open(prefix + ".csv", "w") as out:
                     maximum(cpu),
                     read(battery / "status"),
                     read(battery / "power_now"),
+                    read(gpu_freq),
+                    read(usb),
                 ]
             )
             out.flush()

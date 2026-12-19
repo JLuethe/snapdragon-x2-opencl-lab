@@ -1,0 +1,4 @@
+PASS core, legacy, zero, query error and older-header eligibility cases
+PASS decode shuffle preprocessing qcom=True khr=False
+PASS decode shuffle preprocessing qcom=True khr=True
+PASS decode shuffle preprocessing qcom=False khr=True

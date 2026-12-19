@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <chrono>
 #include <cmath>
+#include <cstring>
 #include <cstdio>
 #include <cstdlib>
 #include <fstream>
@@ -30,6 +31,11 @@ struct run {
         auto m = llama_model_default_params();
         m.devices = devices;
         m.n_gpu_layers = dev ? 99 : 0;
+        const char *layers = std::getenv("LAB_TRACE_LAYERS");
+        if (dev && layers && std::getenv("LAB_TRACE_HANDOFF")) {
+            m.n_gpu_layers = std::stoi(layers);
+            check(m.n_gpu_layers > 0 && m.n_gpu_layers <= 17);
+        }
         model = llama_model_load_from_file(path, m);
         check(model);
         auto c = llama_context_default_params();
@@ -37,6 +43,9 @@ struct run {
         c.n_batch = 2048;
         c.n_threads = c.n_threads_batch = 12;
         c.offload_kqv = c.op_offload = dev != nullptr;
+        if (dev && layers && std::getenv("LAB_TRACE_HANDOFF") && std::getenv("LAB_STATIC_SPLIT")) {
+            c.op_offload = false;
+        }
         c.flash_attn_type = LLAMA_FLASH_ATTN_TYPE_ENABLED;
         ctx = llama_init_from_model(model, c);
         check(ctx);
@@ -106,6 +115,60 @@ static void distances(const std::vector<float>& a, const std::vector<float>& b) 
     check(norm > 0 && std::isfinite(tv));
     printf(",%.9g,%.9g,%.9g", mb-ma, delta/norm, tv/2);
 }
+// Diagnostic for the contiguous 16-layer FP16 Llama 3.2 1B cache only.
+template<class Restore, class Save>
+static void isolate_cache(run &cpu, int n, const std::vector<uint8_t> &base,
+                          const std::vector<uint8_t> &accel, Restore restore, Save save,
+                          const std::vector<llama_token> &history,
+                          const std::vector<std::vector<float>> &ref) {
+    const size_t bytes = size_t(n)*1024;
+    const size_t stride = bytes + 12;
+    check(base.size() == accel.size() && base.size() > 32*stride);
+    const size_t start = base.size() - 32*stride;
+    check(std::equal(base.begin(), base.begin()+start, accel.begin()));
+    auto offset = [&](int j) { return start + j*stride + 12; };
+    for (int j=0; j<32; ++j) {
+        const size_t off = offset(j);
+        for (const auto *data : {&base, &accel}) {
+            int32_t type;
+            uint64_t row;
+            std::memcpy(&type, data->data()+off-12, 4);
+            std::memcpy(&row, data->data()+off-8, 8);
+            check(type == GGML_TYPE_F16 && row == 1024);
+        }
+        double err = 0, norm = 0;
+        size_t changed = 0;
+        for (size_t i=off; i<off+bytes; i+=2) {
+            ggml_fp16_t bits_a, bits_b;
+            std::memcpy(&bits_a, base.data()+i, 2);
+            std::memcpy(&bits_b, accel.data()+i, 2);
+            const double a = ggml_fp16_to_fp32(bits_a);
+            const double delta = a - ggml_fp16_to_fp32(bits_b);
+            changed += delta != 0;
+            err += delta*delta;
+            norm += a*a;
+        }
+        check(norm > 0 && std::isfinite(err));
+        fprintf(stderr,"KV,%c,%d,%zu,%zu,%.10g\n", j<16?'K':'V', j%16, changed, bytes/2, err/norm);
+    }
+    restore(accel);
+    check(save(cpu) == accel);
+    fprintf(stderr,"KV_ROUNDTRIP,exact\n");
+    for (int test=0; test<6; ++test) {
+        auto trial = accel;
+        for (int j=0; j<32; ++j) {
+            if (test<2 ? j/16 != test : (j%16)/4 != test-2) continue;
+            std::copy_n(base.data()+offset(j), bytes, trial.data()+offset(j));
+        }
+        restore(trial);
+        const char *labels[] = {"keys", "values", "0-3", "4-7", "8-11", "12-15"};
+        for (int i=0; i<8; ++i) {
+            auto out = cpu.eval({history[i]}, n+i);
+            fprintf(stderr,"SWAP,%s,%d,%.10g,%d\n",labels[test],i+1,nmse(ref[i+1],out),top(ref[i+1])==top(out));
+        }
+    }
+}
+
 // Hold token history fixed and test the CPU serializer separately from device prefill.
 static bool trace_handoff(run &cpu, run &device, const std::vector<llama_token> &prompt) {
     auto save = [](run &source) {
@@ -147,8 +210,11 @@ static bool trace_handoff(run &cpu, run &device, const std::vector<llama_token> 
     }
     cpu.clear();
     report("device", 0, device.eval(prompt, 0));
-    state = save(device);
-    restore(state);
+    const auto exported = save(device);
+    if (std::getenv("LAB_ISOLATE_KV")) {
+        isolate_cache(cpu, n, state, exported, restore, save, history, reference);
+    }
+    restore(exported);
     for (int i = 0; i < 8; ++i) {
         report("device", i+1, cpu.eval({history[i]}, n+i));
     }
