@@ -20,11 +20,13 @@ if len(sys.argv)==2:
     cmd=[ops,'test','-b','Vulkan0','-o','MUL_MAT','-p','type_a=q4_0,type_b=f32,m=16,n=1,k=256,','--output','csv']
     r=subprocess.run(cmd,env=env,text=True,stdout=subprocess.PIPE,check=True)
     rows=list(csv.DictReader(r.stdout.splitlines()))
+    skipped=[x for x in rows if x['supported']=='0' and x['error_message']=='not supported']
+    rows=[x for x in rows if x not in skipped]
     if not rows or not all(x['backend_name'].startswith('Vulkan') and x['supported']=='1'
                            and not x['error_message'] for x in rows):
         print(r.stdout[-1200:],file=sys.stderr)
         raise RuntimeError('missing or unsuccessful Vulkan results')
-    print(json.dumps(dict(revision=rev,passed=len(rows))))
+    print(json.dumps(dict(revision=rev,passed=len(rows),unsupported=len(skipped))))
 else:
     model=Path(sys.argv[2])
     if model.stat().st_size!=773025920:

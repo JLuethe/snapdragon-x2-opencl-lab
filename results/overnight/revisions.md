@@ -10,3 +10,17 @@
 The PR changes the integer-dot build and caps submissions at four billion operations when the Vulkan vendor ID is Qualcomm. The indexed tile change also requires cooperative matrix support. Check dispatch and placement on Turnip before interpreting throughput. Compiling the libraries does not measure speed or numerical correctness.
 
 For OpenCL, [master a1b437e](https://github.com/ggml-org/llama.cpp/commit/a1b437e1217a3452d2dcfd073f135da3ca791fa6) accepted all eight independent source checks, including alternative discovery patches. Do not stack both discovery implementations. Run check-source.sh with the full revision for this source-only check.
+
+## Turnip on X2-90
+
+Both modules passed the 11 supported Q4_0 × F32 cases selected by small-vulkan.py. Three other rows explicitly returned unsupported in each run. The first harness treated skips as errors. The revised check counts skips separately and requires at least one supported pass.
+
+The Llama 3.2 1B control reported 17/17 layers offloaded with flash attention enabled. These are arithmetic means in prompt tokens/s from [all samples](vulkan.csv). Four host threads, batch and microbatch 512, no generation.
+
+| Prompt | Base | PR | Samples per build |
+|---|---:|---:|---:|
+| 32 | 489.75 | 499.40 | 3 |
+| 128 | 652.88 | 660.06 | 3 |
+| 512 | 725.25 | 729.35 | 6 |
+
+At 512 tokens the change was +0.57% in base / PR / PR / base order. The sample ranges overlap. Turnip reported no integer dot or matrix cores, so this run gives little evidence for a speedup on Linux. These checks establish placement and limited operator correctness. They do not reproduce the Windows Qwen3 workload or validate whole-model logits.
