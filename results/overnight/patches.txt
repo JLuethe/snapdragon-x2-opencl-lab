@@ -1,0 +1,9 @@
+revision=a1b437e1217a3452d2dcfd073f135da3ca791fa6
+patches/address-space.patch applies
+patches/argsort.patch applies
+patches/moe.patch applies
+patches/uniform.patch applies
+rusticl.patch applies
+candidates/discovery.patch applies
+candidates/shuffle.patch applies
+candidates/driver.patch applies
