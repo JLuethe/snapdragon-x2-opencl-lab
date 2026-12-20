@@ -166,3 +166,9 @@ after exit. Avoid scaling offload until memory pressure is controlled.
 Thanks to the [Mesa](https://www.mesa3d.org/) contributors, especially the people working on [Rusticl](https://docs.mesa3d.org/rusticl.html) and [Freedreno](https://docs.mesa3d.org/drivers/freedreno.html), and to the [llama.cpp](https://github.com/ggml-org/llama.cpp) contributors who built the inference engine, OpenCL backend and benchmark tools.
 
 On this laptop, llama.cpp sends OpenCL work to Rusticl, Mesa’s OpenCL implementation. Rusticl uses Freedreno, Mesa’s driver for Qualcomm Adreno GPUs, to run that work on the X2-90. The [lab launcher](rusticl) selects this driver with `RUSTICL_ENABLE=freedreno`.
+
+## License
+
+The original lab code and documentation are available under the [MIT License](LICENSE).
+For material derived from llama.cpp, see the [ggml authors’ MIT notice](LICENSE.llama.cpp).
+Third-party dependencies and models retain their own licenses.
