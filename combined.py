@@ -1,5 +1,6 @@
 """Combine X2 timings without ranking incompatible runs."""
 import csv
+import streaming
 from pathlib import Path
 from statistics import mean
 import math
@@ -34,8 +35,8 @@ def render(source):
                        protocol='Dec 19 · llama-bench',phase='warm',accuracy='unscored',
                        samples=' '.join(r[f'run{i}'] for i in range(1,4))))
     lines=['# Snapdragon X2 timing ledger','',
-           'Compare only within a table. All rates are tokens/s. The December 19 group spans different builds.',
-           'Accuracy labels identify separate checks. No timing row has a matched quality pass, so no winner is declared.','']
+           'Compare only within a table. Rates are tokens/s. The December 19 group spans different builds.',
+           'The throughput tables use separate quality checks. The streaming tables require matching continuations.','']
     for key in sorted({signature(r) for r in rows}):
         group=[r for r in rows if signature(r)==key]
         row=group[0]
@@ -44,6 +45,8 @@ def render(source):
         for r in sorted(group,key=lambda r:r['backend']):
             lines.append(f"| {r['backend']} | {r['revision']} | {rate(r):.2f} | {r['samples']} | {r['accuracy']} |")
         lines.append('')
+    if any(source.parent.glob('paired-*.json')):
+        lines.append(streaming.render(source.parent))
     return '\n'.join(lines)
 
 

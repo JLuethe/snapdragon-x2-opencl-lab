@@ -1,7 +1,7 @@
 # Snapdragon X2 timing ledger
 
-Compare only within a table. All rates are tokens/s. The December 19 group spans different builds.
-Accuracy labels identify separate checks. No timing row has a matched quality pass, so no winner is declared.
+Compare only within a table. Rates are tokens/s. The December 19 group spans different builds.
+The throughput tables use separate quality checks. The streaming tables require matching continuations.
 
 ## Qwen2.5 1.5B Q4_K_M · pp512 · depth 0 · local token IDs · warm
 
@@ -67,3 +67,31 @@ Accuracy labels identify separate checks. No timing row has a matched quality pa
 | Backend | Build | Mean | Samples | Accuracy |
 |---|---|---:|---|---|
 | HexEngine | 9ce915e+cleanup | 259.73 | 257.3 260.7 261.2 | 62/64 diagnostic |
+
+## Paired streaming after a 512-token prompt
+
+The first 65 generated tokens matched across all three rounds for each structured prompt. These are scoped continuation checks. Separate fixed-history tests found numerical differences.
+
+Each process warmed up once. Ready and first-token latencies are medians in ms. Streaming covers the next 64 tokens. CPU and HTP used 12 host threads with a utilization clamp. HexEngine used native scheduling. CPU variability makes peak-speed comparisons unreliable.
+
+[Inputs, measurements and scheduling](https://github.com/JLuethe/snapdragon-x2-hexengine-lab/blob/ebd0437/results/paired.md) · [Accuracy investigation](https://github.com/JLuethe/snapdragon-x2-hexengine-lab/blob/6132c4d/results/precision.md)
+
+### Llama 3.2 1B Q4_0
+
+| Configuration | Ready | First token | Median tokens/s | Range |
+|---|---:|---:|---:|---:|
+| HexEngine sketch | 268.2 | 99.6 | 210.1 | 199.1–211.4 |
+| HexEngine full INT8 | 126.9 | 101.0 | 164.5 | 163.7–164.9 |
+| CPU Q8 KV | 389.1 | 853.3 | 96.0 | 7.9–98.7 |
+| HTP0, CPU attention | 451.0 | 156.8 | 44.1 | 42.3–46.6 |
+| CPU F16 KV | 397.5 | 698.5 | 34.2 | 22.5–90.3 |
+
+### Qwen2.5 1.5B Q4_K_M
+
+| Configuration | Ready | First token | Median tokens/s | Range |
+|---|---:|---:|---:|---:|
+| HexEngine sketch | 310.2 | 155.4 | 158.2 | 158.0–158.6 |
+| HexEngine full INT8 | 167.3 | 156.7 | 132.1 | 128.2–132.6 |
+| CPU Q8 KV | 769.8 | 1344.8 | 74.0 | 73.2–75.6 |
+| CPU F16 KV | 775.3 | 1178.4 | 46.3 | 12.6–69.7 |
+| HTP0, CPU attention | 622.2 | 194.8 | 32.1 | 31.0–32.3 |
