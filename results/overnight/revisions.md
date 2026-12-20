@@ -35,3 +35,18 @@ On a1b437e the stock and portable builds used identical generic kernel settings,
 | Portable | 65856325ec99caa3dd10c8ce17eb32af0f7713d2c927559aa8b419236c8f175b | [14/14 small Q4_0 cases passed](portable.csv), peak 54.0°C |
 
 Run merged-opencl.sh and then small-opencl.sh with stock and portable separately under the lab guard. The portable build applies discovery, shuffle, driver selection, argsort, workgroup, MoE and two selected kernel compatibility changes. Rusticl still warns about unpatched libclc. This check verifies small matrix multiplication only. No inference speedup or numerical equivalence for merged attention and speculative decoding follows from it.
+
+## Operation and state transfer checks
+
+On the same portable build, [eight additional cases](short-ops.csv) passed against the CPU. They cover argsort, routed Q4_0 and FP16 flash attention with 113 KV positions, four heads, bias 0 or 8 and 1, 3 or 32 queries. Use small-opencl.sh portable with argsort, experts, 1, 3 or 32 as its second argument, one process at a time. The Rusticl log shows a lazy flash attention build. These narrow tests cannot attribute a performance effect to any individual merged PR.
+
+[The first diagnostic](new-control.csv) confirmed both winners and the NMSE limit before the repeat test. The state comparison uses the Llama 1B fixture with 64 input IDs, 256 context slots, two host threads pinned to cores 0 and 1 and all 17 layers offloaded. The CPU continuation consumes the CPU reference winner after transferring 2,098,336 state bytes. Warm values below are medians of rounds 1–3 in a single process. The CPU comparison uses the build corresponding to each device.
+
+| Path | First prefill ms | Warm prefill ms | CPU prefill ms | State copy ms | Prefill NMSE | Next CPU NMSE |
+|---|---:|---:|---:|---:|---:|---:|
+| [OpenCL](new-warm.csv) | 2360.730 | 215.157 | 464.067 | 2.676 | 0.000387 | 0.000565 |
+| [llama.cpp Hexagon](short-htp.csv) | 29.340 | 27.148 | 501.295 | 0.210 | 0.000490 | 0.000701 |
+
+All eight prefill winners and all eight next-token winners matched. Peaks were 54°C for OpenCL and 42°C for Hexagon. The CPU timings reflect the two-core control. Do not extrapolate to a tuned twelve-thread CPU. The CSV column gpu_ms denotes device prefill on either backend.
+
+Run small-control.sh under the guard with the Llama model and a file of 64 IDs. The fixture's SHA-256 is 7337b8430005ef5e795aea62c1af73c8c43331a6c8157832bf4363c317f72dd7. For Hexagon build handoff.cpp against the b12973 Snapdragon package and run with LAB_SHORT_CONTROL=1, LAB_BACKEND_DIR set to the package libraries, GGML_HEXAGON_MM_SELECT=2, GGML_HEXAGON_FA_SELECT=0, device HTP0 and the same IDs. The generic OpenCL build still requires the local portability changes.

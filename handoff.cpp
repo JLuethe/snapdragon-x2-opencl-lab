@@ -47,6 +47,10 @@ struct run {
         if (std::getenv("LAB_FULL_BATCH")) c.n_ubatch = 2048;
         c.n_threads = std::getenv("LAB_SIX_THREADS") ? 6 : 12;
         c.n_threads_batch = std::getenv("LAB_ALL_CORES") ? 18 : c.n_threads;
+        if (std::getenv("LAB_SHORT_CONTROL")) {
+            c.n_ctx = c.n_batch = c.n_ubatch = 256;
+            c.n_threads = c.n_threads_batch = 2;
+        }
         c.offload_kqv = c.op_offload = dev != nullptr;
         if (std::getenv("LAB_CPU_NORM_ATTN")) c.offload_kqv = false;
         if (dev && layers && std::getenv("LAB_TRACE_HANDOFF") && std::getenv("LAB_STATIC_SPLIT")) {
@@ -344,7 +348,8 @@ int main(int argc, char **argv) {
             prompts.open(argv[3]);
             check(prompts.good());
         }
-        const std::vector<int> lengths = std::getenv("LAB_LONG") ?
+        const std::vector<int> lengths = std::getenv("LAB_SHORT_CONTROL") ?
+            std::vector<int>{64} : std::getenv("LAB_LONG") ?
             std::vector<int>{16384, 32768} : std::vector<int>{64, 512, 1024, 2048};
         for (int n : lengths) {
             std::vector<llama_token> x(n);
