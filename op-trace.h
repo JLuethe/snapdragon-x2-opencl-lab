@@ -7,7 +7,8 @@ struct observed_op {
     std::string weight_type;
 };
 static std::vector<observed_op> recorded;
-static const bool replay = std::getenv("LAB_REPLAY") != nullptr;
+static bool replay = std::getenv("LAB_REPLAY") != nullptr;
+static bool reset_blocks = false;
 static size_t compared = 0;
 static bool unmatched = false;
 static bool observe(struct ggml_tensor *t, bool ask, void *opaque) {
@@ -71,6 +72,10 @@ static bool observe(struct ggml_tensor *t, bool ask, void *opaque) {
     }
     printf("%zu,%s,%s,%s,%zu,%zu,%.10g,%.10g", size_t(found - recorded.begin()), t->name, item.op.c_str(),
            ggml_backend_buffer_name(t->buffer), ref.values.size(), changed, norm ? error / norm : 0, peak);
+    if (reset_blocks && (item.name == "l_out-3" || item.name == "l_out-7" || item.name == "l_out-11")) {
+        // At each four-layer boundary restore the CPU residual before the next block.
+        ggml_backend_tensor_set(t, ref.values.data(), 0, ggml_nbytes(t));
+    }
     if (replay) {
         // Measure first, then restore the reference before any consumer executes.
         printf(",%s,%zu", item.weight_type.c_str(), item.activation.size());

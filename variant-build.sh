@@ -2,8 +2,8 @@
 # Private diagnostic modules. Leave guard and tile48 intact for matched controls.
 set -euo pipefail
 cd "$(dirname "$0")"
-mode=${1:?tile128, q8match, q8both, q8sum, half-a or half-b}
-case "$mode" in tile128|q8match|q8both|q8sum|half-a|half-b) ;; *) exit 2;; esac
+mode=${1:?tile128, q4cpu, q8match, q8both, q8sum, half-a or half-b}
+case "$mode" in tile128|q4cpu|q8match|q8both|q8sum|half-a|half-b) ;; *) exit 2;; esac
 tree=.lab/$mode-src
 mkdir -p "$tree"
 cp -a .lab/guard-src/. "$tree/"
@@ -17,6 +17,10 @@ if [[ $mode == tile128 ]]; then
     }' "$host"
     grep -A35 'cl_kernel kernel = backend_ctx->mul_mat.kernel_mul_mm_q4_0_f32_l4_lm;' "$host" | grep 'CEIL_DIV(ne01, 128)'
     grep '^#define BM 128' "$kernel"
+elif [[ $mode == q4cpu ]]; then
+    for affine in 0 1; do
+        { echo "#define Q4_AFFINE $affine"; cat q4-cpu.cl; } >"${kernel/q4_0/q4_$affine}"
+    done
 elif [[ $mode == q8match || $mode == q8both || $mode == q8sum ]]; then
     git apply --directory="$tree" patches/q8match.patch
     if [[ $mode == q8both || $mode == q8sum ]]; then git apply --directory="$tree" patches/"$mode".patch; fi

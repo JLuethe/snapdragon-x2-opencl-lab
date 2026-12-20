@@ -1,0 +1,84 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="450" viewBox="0 0 960 450">
+<title>Residual error after each transformer block on the 512-token document</title>
+<rect width="960" height="450" fill="#101f30" rx="12"/>
+<g font-family="sans-serif" fill="#f1f5fb" font-size="15">
+<text x="32" y="40" font-size="24" font-weight="bold">How error builds across layers</text>
+<text x="32" y="70">512 tokens · normalized mean squared error · logarithmic scale · lower is better</text>
+<path d="M85 115.0H925" stroke="#365069"/>
+<text x="32" y="120.0">1e−4</text>
+<path d="M85 195.0H925" stroke="#365069"/>
+<text x="32" y="200.0">1e−5</text>
+<path d="M85 275.0H925" stroke="#365069"/>
+<text x="32" y="280.0">1e−6</text>
+<path d="M85 355.0H925" stroke="#365069"/>
+<text x="32" y="360.0">1e−7</text>
+<text x="85" y="383" text-anchor="middle">0</text>
+<text x="145" y="383" text-anchor="middle">1</text>
+<text x="205" y="383" text-anchor="middle">2</text>
+<text x="265" y="383" text-anchor="middle">3</text>
+<path d="M295 100V363" stroke="#8298af" stroke-dasharray="3 5"/>
+<text x="325" y="383" text-anchor="middle">4</text>
+<text x="385" y="383" text-anchor="middle">5</text>
+<text x="445" y="383" text-anchor="middle">6</text>
+<text x="505" y="383" text-anchor="middle">7</text>
+<path d="M535 100V363" stroke="#8298af" stroke-dasharray="3 5"/>
+<text x="565" y="383" text-anchor="middle">8</text>
+<text x="625" y="383" text-anchor="middle">9</text>
+<text x="685" y="383" text-anchor="middle">10</text>
+<text x="745" y="383" text-anchor="middle">11</text>
+<path d="M775 100V363" stroke="#8298af" stroke-dasharray="3 5"/>
+<text x="805" y="383" text-anchor="middle">12</text>
+<text x="865" y="383" text-anchor="middle">13</text>
+<text x="925" y="383" text-anchor="middle">14</text>
+<polyline points="85,140.0 145,262.9 205,246.4 265,232.4 325,222.7 385,212.6 445,207.3 505,201.6 565,197.1 625,189.0 685,183.6 745,174.4 805,164.2 865,149.9 925,132.6" stroke="#fbb565" stroke-width="3" fill="none"/>
+<circle cx="85" cy="140.0" r="4" fill="#fbb565"/>
+<circle cx="145" cy="262.9" r="4" fill="#fbb565"/>
+<circle cx="205" cy="246.4" r="4" fill="#fbb565"/>
+<circle cx="265" cy="232.4" r="4" fill="#fbb565"/>
+<circle cx="325" cy="222.7" r="4" fill="#fbb565"/>
+<circle cx="385" cy="212.6" r="4" fill="#fbb565"/>
+<circle cx="445" cy="207.3" r="4" fill="#fbb565"/>
+<circle cx="505" cy="201.6" r="4" fill="#fbb565"/>
+<circle cx="565" cy="197.1" r="4" fill="#fbb565"/>
+<circle cx="625" cy="189.0" r="4" fill="#fbb565"/>
+<circle cx="685" cy="183.6" r="4" fill="#fbb565"/>
+<circle cx="745" cy="174.4" r="4" fill="#fbb565"/>
+<circle cx="805" cy="164.2" r="4" fill="#fbb565"/>
+<circle cx="865" cy="149.9" r="4" fill="#fbb565"/>
+<circle cx="925" cy="132.6" r="4" fill="#fbb565"/>
+<text x="40" y="424" fill="#fbb565">●  tile128</text>
+<polyline points="85,201.1 145,308.5 205,266.4 265,242.7 325,226.6 385,211.3 445,202.9 505,195.4 565,188.9 625,180.5 685,174.0 745,164.4 805,153.9 865,139.7 925,123.0" stroke="#62dac5" stroke-width="3" fill="none"/>
+<circle cx="85" cy="201.1" r="4" fill="#62dac5"/>
+<circle cx="145" cy="308.5" r="4" fill="#62dac5"/>
+<circle cx="205" cy="266.4" r="4" fill="#62dac5"/>
+<circle cx="265" cy="242.7" r="4" fill="#62dac5"/>
+<circle cx="325" cy="226.6" r="4" fill="#62dac5"/>
+<circle cx="385" cy="211.3" r="4" fill="#62dac5"/>
+<circle cx="445" cy="202.9" r="4" fill="#62dac5"/>
+<circle cx="505" cy="195.4" r="4" fill="#62dac5"/>
+<circle cx="565" cy="188.9" r="4" fill="#62dac5"/>
+<circle cx="625" cy="180.5" r="4" fill="#62dac5"/>
+<circle cx="685" cy="174.0" r="4" fill="#62dac5"/>
+<circle cx="745" cy="164.4" r="4" fill="#62dac5"/>
+<circle cx="805" cy="153.9" r="4" fill="#62dac5"/>
+<circle cx="865" cy="139.7" r="4" fill="#62dac5"/>
+<circle cx="925" cy="123.0" r="4" fill="#62dac5"/>
+<text x="232" y="424" fill="#62dac5">●  CPU-style Q4</text>
+<polyline points="85,201.1 145,308.5 205,266.4 265,242.7 325,345.9 385,261.1 445,232.5 505,217.1 565,334.4 625,247.6 685,217.1 745,199.7 805,340.6 865,237.2 925,188.5" stroke="#baa7ff" stroke-width="3" fill="none"/>
+<circle cx="85" cy="201.1" r="4" fill="#baa7ff"/>
+<circle cx="145" cy="308.5" r="4" fill="#baa7ff"/>
+<circle cx="205" cy="266.4" r="4" fill="#baa7ff"/>
+<circle cx="265" cy="242.7" r="4" fill="#baa7ff"/>
+<circle cx="325" cy="345.9" r="4" fill="#baa7ff"/>
+<circle cx="385" cy="261.1" r="4" fill="#baa7ff"/>
+<circle cx="445" cy="232.5" r="4" fill="#baa7ff"/>
+<circle cx="505" cy="217.1" r="4" fill="#baa7ff"/>
+<circle cx="565" cy="334.4" r="4" fill="#baa7ff"/>
+<circle cx="625" cy="247.6" r="4" fill="#baa7ff"/>
+<circle cx="685" cy="217.1" r="4" fill="#baa7ff"/>
+<circle cx="745" cy="199.7" r="4" fill="#baa7ff"/>
+<circle cx="805" cy="340.6" r="4" fill="#baa7ff"/>
+<circle cx="865" cy="237.2" r="4" fill="#baa7ff"/>
+<circle cx="925" cy="188.5" r="4" fill="#baa7ff"/>
+<text x="442" y="424" fill="#baa7ff">●  CPU-style Q4 with CPU residuals after 3, 7 and 11</text>
+</g></svg>

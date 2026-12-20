@@ -41,10 +41,12 @@ struct run {
         check(model);
         auto c = llama_context_default_params();
         c.n_ctx = std::getenv("LAB_LONG") ? 33792 : 4096;
+        if (std::getenv("LAB_EXTENDED")) c.n_ctx = 8448;
         c.n_batch = 2048;
         if (std::getenv("LAB_FULL_BATCH")) c.n_ubatch = 2048;
         c.n_threads = c.n_threads_batch = 12;
         c.offload_kqv = c.op_offload = dev != nullptr;
+        if (std::getenv("LAB_CPU_NORM_ATTN")) c.offload_kqv = false;
         if (dev && layers && std::getenv("LAB_TRACE_HANDOFF") && std::getenv("LAB_STATIC_SPLIT")) {
             c.op_offload = false;
         }
@@ -251,11 +253,22 @@ int main(int argc, char **argv) {
             std::ifstream input(argv[3]);
             std::vector<llama_token> prompt(512);
             for (auto &id : prompt) check(bool(input >> id) && id >= 0 && id < cpu.vocab);
-            printf("index,name,op,buffer,elements,changed,nmse,max_abs%s\n", replay ? ",weights,checked_inputs" : "");
-            fflush(stdout);
-            cpu.eval(prompt, 0);
-            gpu.eval(prompt, 0);
-            check(!unmatched && compared > 0 && compared == recorded.size());
+            const bool blocks = std::getenv("LAB_BLOCKS") != nullptr;
+            for (int pass = 0; pass < (blocks ? 3 : 1); ++pass) {
+                if (blocks) {
+                    replay = pass == 2;
+                    reset_blocks = pass == 1;
+                    recorded.clear();
+                    compared = 0;
+                    cpu.clear();
+                    gpu.clear();
+                }
+                printf("index,name,op,buffer,elements,changed,nmse,max_abs%s\n", replay ? ",weights,checked_inputs" : "");
+                fflush(stdout);
+                cpu.eval(prompt, 0);
+                gpu.eval(prompt, 0);
+                check(!unmatched && compared > 0 && compared == recorded.size());
+            }
             return 0;
         }
         const bool diagnostic = std::getenv("LAB_DIAGNOSTIC") != nullptr;
@@ -264,8 +277,11 @@ int main(int argc, char **argv) {
             if (std::getenv("LAB_SUITE")) {
                 std::ifstream input(argv[3]);
                 puts("task,tokens,source,step,nmse,top_match,shift,centered,tv");
-                for (const char *task : {"document", "code", "reason"}) {
-                    std::vector<llama_token> prompt(2048);
+                const bool extra = std::getenv("LAB_EXTENDED") != nullptr;
+                const char *tasks[] = {"document", "code", "reason", "api", "bench", "graph"};
+                for (int i = 0; i < (extra ? 9 : 3); ++i) {
+                    const auto task = tasks[(extra ? 3 : 0) + i % 3];
+                    std::vector<llama_token> prompt(2048 << (i / 3));
                     for (auto &token : prompt) check(bool(input >> token) && token >= 0 && token < cpu.vocab);
                     cpu.clear();
                     gpu.clear();

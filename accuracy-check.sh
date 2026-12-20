@@ -1,23 +1,32 @@
 #!/usr/bin/env bash
-# Three 2K histories, exact CPU round trips and strict device NMSE + greedy token checks.
+# Original or extended histories, exact CPU round trips and strict device NMSE + greedy token checks.
 set -euo pipefail
 cd "$(dirname "$0")"
 model=$(realpath "${1:?provide the Llama 3.2 1B Q4_0 model}")
 mode=${2:-tile128}
 layers=${3:-17}
-[[ $mode == tile128 || $mode == q8sum || $mode == q8both || $mode == q8match ]]
+[[ $mode == tile128 || $mode == q4cpu || $mode == q8sum || $mode == q8both || $mode == q8match ]]
 [[ $layers =~ ^([1-9]|1[0-7])$ ]]
-for task in document code reason; do
-    test "$(wc -w <".lab/$task-2048.txt")" = 2048
-done
+cases=3
+suffix=
+if [[ -n ${LAB_EXTENDED:-} ]]; then
+    cases=9
+    suffix=-extra
+    for n in 2048 4096 8192; do
+        for task in api bench graph; do test "$(wc -w <".lab/$task-$n.txt")" = "$n"; done
+    done
+else
+    for task in document code reason; do test "$(wc -w <".lab/$task-2048.txt")" = 2048; done
+fi
 unset LAB_OP_TRACE LAB_REPLAY LAB_ISOLATE_KV LAB_STATIC_SPLIT
+if [[ -n ${LAB_CPU_NORM_ATTN:-} ]]; then suffix+=-mm; fi
 if (( layers < 17 )); then export LAB_STATIC_SPLIT=1; fi
 export LAB_SUITE=1 LAB_FULL_BATCH=1 LAB_TRACE_LAYERS="$layers"
 mkdir -p .lab/accuracy
-prefix=.lab/accuracy/$mode-$layers
+prefix=.lab/accuracy/$mode-$layers$suffix
 rc=0
 ./trace-handoff.sh "$model" "$mode" >"$prefix.csv" 2>"$prefix.log" || rc=$?
-if (( rc > 1 )) || ! grep -q "offloaded $layers/17 layers" "$prefix.log" || [[ $(wc -l <"$prefix.csv") != 52 ]]; then
+if (( rc > 1 )) || ! grep -q "offloaded $layers/17 layers" "$prefix.log" || [[ $(wc -l <"$prefix.csv") != $((17*cases+1)) ]]; then
     echo "Incomplete run, see $prefix.log" >&2
     exit 2
 fi

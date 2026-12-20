@@ -1,0 +1,32 @@
+tile128-3-extra
+load_tensors: offloaded 3/17 layers to GPU
+load_tensors:       OpenCL model buffer size =   270.78 MiB
+sched_reserve:     OpenCL compute buffer size =  1018.00 MiB
+sched_reserve: graph: nodes = 505, splits = 2, input objects = 4, input tensors = 9
+
+tile128-4-extra
+load_tensors: offloaded 4/17 layers to GPU
+load_tensors:       OpenCL model buffer size =   303.43 MiB
+sched_reserve:     OpenCL compute buffer size =  1018.00 MiB
+sched_reserve: graph: nodes = 505, splits = 2, input objects = 4, input tensors = 9
+
+q4cpu-4-mm
+load_tensors: offloaded 4/17 layers to GPU
+load_tensors:       OpenCL model buffer size =   303.43 MiB
+ggml_opencl: opfilter regex = "RMS_NORM|ROPE|FLASH_ATTN_EXT|SWIGLU|SILU|GLU"
+sched_reserve:     OpenCL compute buffer size =  1018.00 MiB
+sched_reserve: graph: nodes = 505, splits = 34, input objects = 4, input tensors = 9
+
+q4cpu-4-extra-mm
+load_tensors: offloaded 4/17 layers to GPU
+load_tensors:       OpenCL model buffer size =   303.43 MiB
+ggml_opencl: opfilter regex = "RMS_NORM|ROPE|FLASH_ATTN_EXT|SWIGLU|SILU|GLU"
+sched_reserve:     OpenCL compute buffer size =  1018.00 MiB
+sched_reserve: graph: nodes = 505, splits = 34, input objects = 4, input tensors = 9
+
+q4cpu-15-mm
+load_tensors: offloaded 15/17 layers to GPU
+load_tensors:       OpenCL model buffer size =   662.51 MiB
+ggml_opencl: opfilter regex = "RMS_NORM|ROPE|FLASH_ATTN_EXT|SWIGLU|SILU|GLU"
+sched_reserve:     OpenCL compute buffer size =  1018.00 MiB
+sched_reserve: graph: nodes = 505, splits = 144, input objects = 4, input tensors = 9

@@ -1,6 +1,13 @@
 # X2 OpenCL work plan
 
-## Latest measurements
+## Extended accuracy study
+
+[Layer replay and offloading](SCALING.md) found a preferred-token change with the earlier
+three-layer workaround at 8K. The new q4cpu hybrid cleared 108 checks with four layers.
+The 15-layer profile passed the original 27 checks. Test it at 4K and 8K. Prioritize reducing graph transfers and testing independent free-running continuations
+before promoting the profile. Keep the numerical and top-token requirements separate.
+
+## Previous measurements
 
 [Six-workstream report](X2-RESULTS.md) covers 279 operation comparisons per path, the 731.5 tokens/s OpenCL run, 8K flash attention, verified Hexagon handoff, the four-backend leaderboard and automatic upstream testing.
 

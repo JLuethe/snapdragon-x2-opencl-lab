@@ -1,0 +1,139 @@
+#define CL_TARGET_OPENCL_VERSION 300
+#include <CL/cl.h>
+#include <algorithm>
+#include <cmath>
+#include <cstdio>
+#include <fstream>
+#include <iterator>
+#include <string>
+#include <vector>
+
+#define OK(x)                                                                                                \
+    do {                                                                                                     \
+        int rc = (x);                                                                                        \
+        if (rc) {                                                                                            \
+            fprintf(stderr, "OpenCL error %d at line %d\n", rc, __LINE__);                                   \
+            exit(1);                                                                                         \
+        }                                                                                                    \
+    } while (0)
+#include <random>
+extern "C" void quantize_row_q8_0(const float *, void *, int64_t);
+extern "C" void quantize_row_q8_1(const float *, void *, int64_t);
+
+int main() {
+    cl_platform_id platform;
+    cl_device_id device;
+    OK(clGetPlatformIDs(1, &platform, nullptr));
+    OK(clGetDeviceIDs(platform, CL_DEVICE_TYPE_GPU, 1, &device, nullptr));
+    int err;
+    auto ctx = clCreateContext(nullptr, 1, &device, nullptr, nullptr, &err);
+    OK(err);
+    auto queue = clCreateCommandQueueWithProperties(ctx, device, nullptr, &err);
+    OK(err);
+    std::ifstream f("q4-cpu.cl");
+    std::string source{std::istreambuf_iterator<char>(f), {}};
+    const char *src = source.c_str();
+    std::mt19937 rng(123);
+    std::uniform_real_distribution<float> random(-1, 1);
+    puts("type,m,n,k,outputs,changed,nmse,max_abs");
+    for (int affine : {0, 1}) {
+        auto program = clCreateProgramWithSource(ctx, 1, &src, nullptr, &err);
+        OK(err);
+        std::string flags = "-cl-std=CL3.0 -DQ4_AFFINE=" + std::to_string(affine);
+        if (clBuildProgram(program, 1, &device, flags.c_str(), nullptr, nullptr)) {
+            char log[8192] = {};
+            clGetProgramBuildInfo(program, device, CL_PROGRAM_BUILD_LOG, sizeof log, log, nullptr);
+            fprintf(stderr, "%s\n", log);
+            return 2;
+        }
+        auto kernel = clCreateKernel(
+            program, affine ? "kernel_mul_mm_q4_1_f32_l4_lm" : "kernel_mul_mm_q4_0_f32_l4_lm", &err);
+        OK(err);
+        for (int k : {32, 2048, 8192}) {
+            const int m = 67, n = 65, blocks = k / 32;
+            std::vector<unsigned char> q(m * k / 2);
+            std::vector<__fp16> scale(m * blocks), minimum(m * blocks);
+            std::vector<float> x(n * k + 4), y(m * n + 8, 12345);
+            for (auto &v : q)
+                v = rng() & 255;
+            for (auto &v : scale)
+                v = random(rng) / 8;
+            for (auto &v : minimum)
+                v = random(rng);
+            for (int i = k + 4; i < n * k + 4; i++)
+                x[i] = random(rng) * 3;
+            // A zero row, then a block with exact half-integer rounding ties.
+            x[k + 4] = 127;
+            x[k + 5] = 2.5f;
+            x[k + 6] = -3.5f;
+            auto upload = [&](auto &v) {
+                auto mem = clCreateBuffer(ctx, CL_MEM_READ_WRITE | CL_MEM_COPY_HOST_PTR,
+                                          v.size() * sizeof(v[0]), v.data(), &err);
+                OK(err);
+                return mem;
+            };
+            auto a = upload(q), b = upload(scale), c = upload(minimum), d = upload(x), e = upload(y);
+            int index = 0;
+            auto add = [&](auto arg) { OK(clSetKernelArg(kernel, index++, sizeof(arg), &arg)); };
+            add(a);
+            add(b);
+            if (affine)
+                add(c);
+            add(d);
+            add(cl_ulong(16));
+            add(e);
+            add(cl_ulong(16));
+            for (int arg : {k, m, 1, n, 1, k, k, m, m * k, n * k, n * m, 1, 1})
+                add(arg);
+            size_t global[] = {256, 2, 1}, local[] = {128, 1, 1};
+            OK(clEnqueueNDRangeKernel(queue, kernel, 3, nullptr, global, local, 0, nullptr, nullptr));
+            OK(clEnqueueReadBuffer(queue, e, CL_TRUE, 0, y.size() * 4, y.data(), 0, nullptr, nullptr));
+            for (int i = 0; i < 4; i++)
+                if (y[i] != 12345 || y[y.size() - 1 - i] != 12345)
+                    return 3;
+            int changed = 0;
+            double diff = 0, norm = 0, peak = 0;
+            for (int col = 0; col < n; col++) {
+                struct Q8 {
+                    __fp16 d;
+                    signed char v[32];
+                };
+                struct Q81 {
+                    __fp16 d, s;
+                    signed char v[32];
+                };
+                std::vector<Q8> u(blocks);
+                std::vector<Q81> v(blocks);
+                quantize_row_q8_0(&x[4 + col * k], u.data(), k);
+                quantize_row_q8_1(&x[4 + col * k], v.data(), k);
+                for (int row = 0; row < m; row++) {
+                    float acc = 0, bias = 0;
+                    for (int j = 0; j < blocks; j++) {
+                        int ib = row * blocks + j, dot = 0;
+                        for (int r = 0; r < 32; r++) {
+                            int w = (q[16 * ib + r % 16] >> (r < 16 ? 0 : 4)) & 15;
+                            dot += (w - (affine ? 0 : 8)) * (affine ? v[j].v[r] : u[j].v[r]);
+                        }
+                        acc = std::fma(float(dot), float(scale[ib]) * float(affine ? v[j].d : u[j].d), acc);
+                        if (affine)
+                            bias += float(minimum[ib]) * float(v[j].s);
+                    }
+                    double ref = acc + bias, delta = y[4 + col * m + row] - ref;
+                    changed += delta != 0;
+                    peak = std::max(peak, std::abs(delta));
+                    diff += delta * delta;
+                    norm += ref * ref;
+                }
+            }
+            printf("q4_%d,%d,%d,%d,%d,%d,%.9g,%.9g\n", affine, m, n, k, n * m, changed, diff / norm, peak);
+            if (changed || !(diff / norm < 1e-9))
+                return 4;
+            for (auto mem : {a, b, c, d, e})
+                OK(clReleaseMemObject(mem));
+        }
+        OK(clReleaseKernel(kernel));
+        OK(clReleaseProgram(program));
+    }
+    OK(clReleaseCommandQueue(queue));
+    OK(clReleaseContext(ctx));
+}
