@@ -22,6 +22,7 @@ if [[ -n ${LAB_CPU_NORM_ATTN:-} ]]; then
         control) export GGML_OPENCL_OPFILTER="RMS_NORM|ROPE|FLASH_ATTN_EXT|SWIGLU|SILU|GLU" ;;
         gate) export GGML_OPENCL_OPFILTER="RMS_NORM|ROPE|FLASH_ATTN_EXT" ;;
         gate-norm) export GGML_OPENCL_OPFILTER="ROPE|FLASH_ATTN_EXT" ;;
+        gpu-rope) export GGML_OPENCL_OPFILTER="FLASH_ATTN_EXT" ;;
         *) exit 2 ;;
     esac
 fi
@@ -36,7 +37,7 @@ htp)
     opts=(env LAB_LONG=1 GGML_HEXAGON_MM_SELECT=2 GGML_HEXAGON_FA_SELECT=0
         LD_LIBRARY_PATH="$lib:$root/fastrpc-src/src/.libs" ADSP_LIBRARY_PATH="$lib" LAB_BACKEND_DIR="$lib")
     ;;
-guard|tile128|q4cpu|q4fast|q4gate|q4norm|q4pack|q4reuse|q4gemv|q4tile|q4vec|q4exact|q8match|q8both|q8sum|half-a|half-b|tile48)
+guard|tile128|q4cpu|q4fast|q4gate|q4norm|q4pack|q4reuse|q4gemv|q4tile|q4vec|q4exact|q4idle|q4layout|q4mixed|q8match|q8both|q8sum|half-a|half-b|tile48)
     includes=(-I.lab/stock/include -I.lab/stock/ggml/include)
     lib="$PWD/.lab/host/bin"
     dev=GPUOpenCL

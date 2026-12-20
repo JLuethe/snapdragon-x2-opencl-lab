@@ -1,5 +1,21 @@
 # X2 OpenCL work plan
 
+## Weight layout and attention
+
+The [layout and attention study](LAYOUT.md) measured two alternative Q4
+paths, verified Adreno integer dot instructions, reduced redundant waits,
+tested three more architectures and compared all four CPU/GPU placements
+of rotary embeddings and attention. Keep the CPU route for both stages.
+
+1. Compare GPU rotary frequencies, sine and cosine separately against the
+   CPU at the first divergent query. Replay at longer positions before
+   changing any math flags.
+2. With CPU-rotated inputs, compare attention scores, softmax and value
+   accumulation separately. Require both 27/27 checks and matching responses
+   before expanding to the full 8K suite.
+3. Reproduce the Qwen3-VL text change with per-token logit margins.
+   Repeat Qwen4 prompt tests in alternating order before inferring a speedup.
+
 ## Extended accuracy study
 
 [Layer replay and offloading](SCALING.md) found a preferred-token change with the earlier

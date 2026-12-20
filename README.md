@@ -6,6 +6,8 @@ Can the Zenbook A16's Adreno X2-90 beat Oryon for local LLMs under native Linux?
 
 [Four-backend leaderboard and operation traces](X2-RESULTS.md) · [Interactive HTML](results/x2/leaderboard.html) · [Raw samples](results/x2/league.csv)
 
+[Weight layout and GPU attention](LAYOUT.md) · The latest hybrid skips 52 of 85 explicit waits per 2K prompt. GPU-resident attention still changes answers. [Benchmark samples](results/layout/bench.csv) include Qwen3-VL, Qwen4 and Cascade.
+
 ## Project status · December 19, 2026
 
 These results come from one Zenbook A16 running native Linux. “Fixed locally” means the fix works in the lab configuration. Stock llama.cpp still needs changes for this GPU.

@@ -22,7 +22,8 @@ extern "C" void quantize_row_q8_0(const float *, void *, int64_t);
 extern "C" void quantize_row_q8_1(const float *, void *, int64_t);
 
 int main() {
-    const bool separate = std::getenv("LAB_AFFINE") != nullptr;
+    const bool mixed = std::getenv("LAB_MIXED") != nullptr;
+    const bool separate = mixed || std::getenv("LAB_AFFINE") != nullptr;
     const bool tile = separate || std::getenv("LAB_TILE") != nullptr;
     const bool prepack = tile || std::getenv("LAB_PREPACK") != nullptr;
     const bool fast = prepack || std::getenv("LAB_PACKED") != nullptr;
@@ -39,7 +40,7 @@ int main() {
     std::uniform_real_distribution<float> random(-1, 1);
     puts("type,m,n,k,outputs,changed,nmse,max_abs");
     for (int affine : {0, 1}) {
-        const std::string variant = separate ? "q4exact" : tile ? "q4tile" : "q4pack";
+        const std::string variant = mixed ? "q4mixed" : separate ? "q4exact" : tile ? "q4tile" : "q4pack";
         std::ifstream f(prepack ? ".lab/" + variant + "-src/ggml/src/ggml-opencl/kernels/mul_mm_q4_" +
                                       std::to_string(affine) + "_f32_l4_lm.cl" : "q4-cpu.cl");
         if (!f) return 2;

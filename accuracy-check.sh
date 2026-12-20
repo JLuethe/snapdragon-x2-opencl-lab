@@ -6,7 +6,7 @@ model=$(realpath "${1:?provide the Llama 3.2 1B Q4_0 model}")
 mode=${2:-tile128}
 layers=${3:-17}
 case "$mode" in
-    tile128|q4cpu|q4fast|q4gate|q4norm|q4pack|q4reuse|q4gemv|q4tile|q4vec|q4exact|q8sum|q8both|q8match) ;;
+    tile128|q4cpu|q4fast|q4gate|q4norm|q4pack|q4reuse|q4gemv|q4tile|q4vec|q4exact|q4idle|q4layout|q4mixed|q8sum|q8both|q8match) ;;
     *) exit 2 ;;
 esac
 [[ $layers =~ ^([1-9]|1[0-7])$ ]]
@@ -27,7 +27,7 @@ if [[ -n ${LAB_CPU_NORM_ATTN:-} ]]; then suffix+=-mm; fi
 if [[ -n ${LAB_COUNT:-} ]]; then suffix+=-count-${LAB_ROUTE:-control}; fi
 if [[ -n ${LAB_ALL_CORES:-} ]]; then suffix+=-all; fi
 # Keep the new full-depth GEMM experiments aligned with llama-bench -nopo 1.
-if (( layers < 17 )) || [[ $mode == q4tile || $mode == q4vec || $mode == q4exact ]]; then export LAB_STATIC_SPLIT=1; fi
+if (( layers < 17 )) || [[ $mode == q4tile || $mode == q4vec || $mode == q4exact || $mode == q4idle || $mode == q4layout || $mode == q4mixed ]]; then export LAB_STATIC_SPLIT=1; fi
 export LAB_SUITE=1 LAB_FULL_BATCH=1 LAB_TRACE_LAYERS="$layers"
 mkdir -p .lab/accuracy
 prefix=.lab/accuracy/$mode-$layers$suffix

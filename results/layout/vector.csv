@@ -1,0 +1,7 @@
+device,Adreno (TM) X2-90
+cl_khr_integer_dot_product,1
+cl_qcom_kernel_cooperative_matrix,0
+capabilities,3
+vector_signed_unsigned_mixed,0,0,0
+packed_signed_unsigned_mixed,1,1,1
+test,vector,65536,0

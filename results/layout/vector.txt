@@ -1,0 +1,2 @@
+MESA: info: (nop3) dp4acc.mixed.high r1.w, (last)r1.w, r3.y, (last)r0.w
+MESA: info: (nop3) dp4acc.mixed.high r1.w, (last)r1.w, r3.y, (last)r0.w
