@@ -32,7 +32,7 @@ class WorkerStub:
             total = len(args["prompt"])
             count = max(1, total - self.tokens)
             self.tokens = total
-            return {"content": "OK", "timings": {"prompt_n": count, "predicted_n": 1}}
+            return {"content": "OK", "tokens": [42], "timings": {"prompt_n": count, "predicted_n": 1}}
         path = self.folder / args["filename"]
         if route.endswith("=save"):
             path.write_text(str(self.tokens))
@@ -84,6 +84,32 @@ class Routing(unittest.TestCase):
             self.assertEqual(result["route"], "htp")
             self.assertEqual(result["cpu_prompt_tokens"], 1)
             self.assertFalse((self.folder / "transfer.bin").exists())
+
+    def test_checked_generation(self):
+        engine = Engine("test", "htp-verified", 1, self.folder, self.enterContext(contextlib.ExitStack()))
+        self.assertEqual(engine.complete("x" * 2048, 12)["route"], "htp-verified")
+        self.assertEqual(engine.complete("x" * 2049, 12)["route"], "cpu")
+        post = engine.cpu.post
+        for tokens in ([43], []):
+            def corrupt(route, **args):
+                response = post(route, **args)
+                if route == "completion" and args["cache_prompt"]:
+                    response.update(tokens=tokens, content="bad")
+                return response
+            engine.cpu.post = corrupt
+            result = engine.complete("x" * 512, 12)
+            self.assertEqual(result["route"], "cpu-reference")
+            self.assertEqual(result["content"], "OK")
+            self.assertEqual(result["verification"], "mismatch" if tokens else "missing-tokens")
+            self.assertFalse((self.folder / "transfer.bin").exists())
+
+    def test_checked_worker_recovery(self):
+        engine = Engine("test", "htp-verified", 1, self.folder, self.enterContext(contextlib.ExitStack()))
+        with patch.object(engine, "restore", side_effect=TimeoutError):
+            result = engine.complete("x"*1024, 8)
+            self.assertEqual(result["route"], "fallback")
+            self.assertEqual(result["cpu_prompt_tokens"], 1024)
+        self.assertEqual(engine.complete("x"*1024, 8)["verification"], "match")
 
     def test_rollback(self):
         self.engine.complete("x" * 512, 16)

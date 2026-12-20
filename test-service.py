@@ -50,7 +50,7 @@ def test(backend, failure):
         short = "The capital of Italy is"
         long = (
             "Paris is in France. "
-            * (160 if failure else 350 if backend == "htp-fp16" else 450)
+            * (160 if failure else 350 if backend in ("htp-fp16", "htp-verified") else 450)
             + "The capital of France is"
         )
         with concurrent.futures.ThreadPoolExecutor(max_workers=2) as pool:
@@ -58,10 +58,12 @@ def test(backend, failure):
         assert b["route"] == "cpu" and "Rome" in b["content"], b
         assert a["route"] == ("fallback" if failure else backend), a
         assert a["cpu_prompt_tokens"] == (a["prompt_tokens"] if failure else 1)
+        if backend == "htp-verified":
+            assert a["verification"] == "match"
         if not failure:
             warm = ask("Hello " * 512 + "The capital of France is")
             assert warm["route"] == backend and warm["threshold"] == 512, warm
-        if backend == "htp-fp16":
+        if backend in ("htp-fp16", "htp-verified"):
             longer = ask("Hello " * 2050 + "The capital of France is")
             assert longer["route"] == "cpu" and longer["prompt_tokens"] > 2048, longer
             assert longer["cpu_prompt_tokens"] == longer["prompt_tokens"]
@@ -75,8 +77,8 @@ def test(backend, failure):
 
 
 if __name__ == "__main__":
-    if sys.argv[2:] == ["htp-fp16"]:
-        test("htp-fp16", False)
+    if sys.argv[2:] in (["htp-fp16"], ["htp-verified"]):
+        test(sys.argv[2], False)
     else:
         test("htp", False)
         test("lab", True)

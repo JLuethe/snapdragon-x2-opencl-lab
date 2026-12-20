@@ -19,6 +19,7 @@ static double elapsed(clock_type::time_point start) {
 static void check(bool ok) {
     if (!ok) throw std::runtime_error("llama.cpp operation failed");
 }
+#include "op-trace.h"
 struct run {
     llama_model *model;
     llama_context *ctx;
@@ -41,12 +42,17 @@ struct run {
         auto c = llama_context_default_params();
         c.n_ctx = std::getenv("LAB_LONG") ? 33792 : 4096;
         c.n_batch = 2048;
+        if (std::getenv("LAB_FULL_BATCH")) c.n_ubatch = 2048;
         c.n_threads = c.n_threads_batch = 12;
         c.offload_kqv = c.op_offload = dev != nullptr;
         if (dev && layers && std::getenv("LAB_TRACE_HANDOFF") && std::getenv("LAB_STATIC_SPLIT")) {
             c.op_offload = false;
         }
         c.flash_attn_type = LLAMA_FLASH_ATTN_TYPE_ENABLED;
+        if (std::getenv("LAB_OP_TRACE")) {
+            c.cb_eval = observe;
+            c.cb_eval_user_data = dev ? this : nullptr;
+        }
         ctx = llama_init_from_model(model, c);
         check(ctx);
         batch = llama_batch_ext_init(ctx);
@@ -236,6 +242,18 @@ int main(int argc, char **argv) {
     bool valid = true;
     {
         run cpu(argv[1], nullptr), gpu(argv[1], dev);
+        if (std::getenv("LAB_OP_TRACE")) {
+            check(argc == 4 && dev);
+            std::ifstream input(argv[3]);
+            std::vector<llama_token> prompt(512);
+            for (auto &id : prompt) check(bool(input >> id) && id >= 0 && id < cpu.vocab);
+            puts("index,name,op,buffer,elements,changed,nmse,max_abs");
+            fflush(stdout);
+            cpu.eval(prompt, 0);
+            gpu.eval(prompt, 0);
+            check(!unmatched && compared > 0 && compared == recorded.size());
+            return 0;
+        }
         const bool diagnostic = std::getenv("LAB_DIAGNOSTIC") != nullptr;
         if (std::getenv("LAB_TRACE_HANDOFF")) {
             check(argc == 4);

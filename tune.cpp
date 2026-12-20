@@ -20,7 +20,8 @@
 int main(int argc, char **argv) {
     const bool blocks = argc == 4 && std::string(argv[3]) == "blocks";
     const bool large = argc == 4 && std::string(argv[3]) == "large";
-    if (argc != 3 && !blocks && !large)
+    const bool pipeline = argc == 4 && std::string(argv[3]) == "pipeline";
+    if (argc != 3 && !blocks && !large && !pipeline)
         return 2;
     cl_platform_id platform;
     cl_device_id device;
@@ -52,16 +53,21 @@ int main(int argc, char **argv) {
         return m;
     };
     cl_mem a = upload(q), b = upload(d), c = upload(x), out = upload(y);
-    puts((blocks || large) ? "bm,bn,tm,tn,group,storage,median_ms" : "layout,tm,tn,group,storage,median_ms");
+    if (pipeline) puts("unroll,store,layout,median_ms");
+    else puts((blocks || large) ? "bm,bn,tm,tn,group,storage,median_ms" : "layout,tm,tn,group,storage,median_ms");
+    for (int unroll : {0, 1, 2, 4, 8, 16, 32})
+    for (int store : {0, 1}) {
+    if (!pipeline && (store || unroll)) continue;
     for (int bm : {32, 64, 128})
     for (int bn : {32, 64, 128})
     for (int layout : {1, 2})
         for (int tm : {2, 4, 8})
             for (int tn : {2, 4, 8})
                 for (bool half : {false, true}) {
-                    if (!large && (bm == 128 || bn == 128)) continue;
+                    if (pipeline && (bm != 128 || bn != 64 || tm != 4 || tn != 8 || !half || layout != 1)) continue;
+                    if (!large && !pipeline && (bm == 128 || bn == 128)) continue;
                     if (large && (layout != 1 || bm < 64 || bn < 64 || tm < 4 || tn < 4 || !half)) continue;
-                    if (!blocks && !large && (bm != 64 || bn != 64 || tm == 2 || tn == 2)) continue;
+                    if (!blocks && !large && !pipeline && (bm != 64 || bn != 64 || tm == 2 || tn == 2)) continue;
                     const size_t w = bm*bn / (tm*tn);
                     if (large && w > 256) continue;
                     if (blocks && (layout != 1 || w < 64 || w > 256 || w > size_t(bm * 4) || w > size_t(bn * 8) || tm*tn > 32)) continue;
@@ -77,6 +83,24 @@ int main(int argc, char **argv) {
                     replace("#define TN 8", "#define TN " + std::to_string(tn));
                     if (half)
                         replace("local float buf", "local half buf");
+                    if (pipeline && unroll) {
+                        replace("        for (int i = 0; i < BK;", "        #pragma unroll " + std::to_string(unroll) + "\n        for (int i = 0; i < BK;");
+                    }
+                    if (pipeline && store) {
+                        src.resize(src.rfind("    for (int cc = 0; cc < TN; cc++)"));
+                        src += R"(
+    for (int cc = 0; cc < TN; cc++) {
+        if (dc + cc >= ne11 || dr >= ne01) continue;
+        int index = offsets + (dc + cc)*stride_d + dr;
+        if (dr + TM <= ne01) {
+            vstore4(vload4(cc, sums), 0, dst + index);
+        } else {
+            for (int r = 0; r < TM && dr+r < ne01; r++) dst[index+r] = sums[cc*TM+r];
+        }
+    }
+}
+)";
+                    }
                     const char *text = src.c_str();
                     auto prog = clCreateProgramWithSource(ctx, 1, &text, nullptr, &err);
                     OK(err);
@@ -120,14 +144,18 @@ int main(int argc, char **argv) {
                             return 3;
                     }
                     std::sort(times.begin(), times.end());
-                    if (blocks || large) printf("%d,%d,", bm, bn);
-                    else printf("%s,", layout == 1 ? "plain" : "strided");
-                    printf("%d,%d,%zu,%s,%.4f\n", tm, tn, w,
-                           half ? "f16" : "f32", times[2]);
+                    if (pipeline) printf("%d,%d,128x64,%.4f\n", unroll, store, times[2]);
+                    else {
+                        if (blocks || large) printf("%d,%d,", bm, bn);
+                        else printf("%s,", layout == 1 ? "plain" : "strided");
+                        printf("%d,%d,%zu,%s,%.4f\n", tm, tn, w,
+                               half ? "f16" : "f32", times[2]);
+                    }
                     fflush(stdout);
                     OK(clReleaseKernel(kernel));
                     OK(clReleaseProgram(prog));
                 }
+    }
     for (auto mem : {a, b, c, out})
         OK(clReleaseMemObject(mem));
     OK(clReleaseCommandQueue(queue));

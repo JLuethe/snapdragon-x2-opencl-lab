@@ -43,3 +43,18 @@ Use `./serve.sh "$MODEL" --backend htp-fp16` to request FP16 HMX matrix operatio
 These thresholds are heuristics from the 1B measurements. Override both with `--threshold N`. Below threshold or above the FP16 cap, CPU handles the request. Otherwise the selected worker processes the prompt, saves slot 0 to a private file and CPU imports it. The service validates the saved and restored lengths and checks that CPU prompt evaluation used one token. On an accelerator or transfer error it drops both workers and retries with a fresh CPU worker. That response reports fallback. The first successful accelerated request keeps both models loaded. For a lower-memory sequential run use [hybrid.sh](hybrid.sh) with `--serial`.
 
 The response includes content, selected route, threshold, prompt and generation counts, transfer time and total request time in milliseconds. Total time includes generation and worker startup, excluding queueing. The [study](STUDY.md) measures first streamed content from the worker separately.
+
+## Verify Hexagon output against the CPU
+
+Run `./serve.sh "$MODEL" --backend htp-verified` for greedy decoding with an independent CPU check.
+The same 1,536 cold, 512 warm and 2,048 maximum prompt lengths apply as in `htp-fp16`.
+After the CPU generates from the imported cache, it clears the slot and evaluates the entire
+prompt again. The service compares generated token IDs, count and text before returning the answer.
+
+* `htp-verified` means both runs matched. The reported CPU prompt count describes the candidate.
+* `cpu-reference` returns the fresh CPU answer on disagreement or missing token IDs.
+* `fallback` restarts the CPU worker after a transfer or verification error.
+* `cpu` skips the accelerator outside the routing window.
+
+The response includes `verification` and total time including the second pass. This mode spends
+extra time on verification and does not promise matching logits or a latency improvement.

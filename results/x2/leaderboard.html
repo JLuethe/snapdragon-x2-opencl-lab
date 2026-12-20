@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1">
+<title>X2 inference leaderboard</title>
+<style>
+body{max-width:800px;margin:7vh auto;padding:0 5%;background:#101f30;color:#f5f5ee;font:17px/1.5 system-ui}
+small,p{color:#b9cede}h1{font-size:clamp(28px,5vw,48px);line-height:1.12}
+select{background:#edfff8;padding:9px;border-radius:6px;font:inherit}
+section{margin:26px 0;font-variant-numeric:tabular-nums}strong{float:right}
+div{height:12px;border-radius:4px;background:#5fdacc;margin:6px 0}
+</style>
+<small>SNAPDRAGON X2 / NATIVE LINUX</small><h1>Llama 3.2 1B · Q4_0</h1>
+<label>Workload <select id="metric"><option value="pp2048">2,048 prompt tokens</option>
+<option value="pp4096">4,096 prompt tokens</option><option value="tg32">32 generated tokens</option></select></label>
+<main aria-live="polite"></main>
+<p>Mean tokens/s over three runs · 12 threads · batch and microbatch 2,048 · flash attention on.
+Generation starts with an empty cache. Hexagon uses its own build and CPU attention.
+These are throughput tests. OpenCL and Hexagon can change generated tokens.
+Hexagon generation here excludes CPU handoff and verification.</p>
+<script>
+const rows = [{"backend": "Oryon CPU", "metric": "pp2048", "mean": 1406.46, "run1": 1442.7, "run2": 1408.87, "run3": 1367.82, "revision": "5ceda6d"}, {"backend": "Oryon CPU", "metric": "pp4096", "mean": 983.87, "run1": 999.251, "run2": 978.521, "run3": 973.832, "revision": "5ceda6d"}, {"backend": "Oryon CPU", "metric": "tg32", "mean": 172.49, "run1": 172.498, "run2": 172.377, "run3": 172.587, "revision": "5ceda6d"}, {"backend": "OpenCL \u00b7 tile128", "metric": "pp2048", "mean": 731.5, "run1": 750.27, "run2": 739.938, "run3": 704.284, "revision": "5ceda6d"}, {"backend": "OpenCL \u00b7 tile128", "metric": "pp4096", "mean": 640.71, "run1": 642.047, "run2": 648.254, "run3": 631.822, "revision": "5ceda6d"}, {"backend": "OpenCL \u00b7 tile128", "metric": "tg32", "mean": 61.43, "run1": 62.4116, "run2": 61.3499, "run3": 60.5163, "revision": "5ceda6d"}, {"backend": "Vulkan", "metric": "pp2048", "mean": 686.03, "run1": 698.983, "run2": 675.594, "run3": 683.524, "revision": "5ceda6d"}, {"backend": "Vulkan", "metric": "pp4096", "mean": 612.09, "run1": 618.236, "run2": 623.579, "run3": 594.452, "revision": "5ceda6d"}, {"backend": "Vulkan", "metric": "tg32", "mean": 98.94, "run1": 113.667, "run2": 91.614, "run3": 91.5414, "revision": "5ceda6d"}, {"backend": "Hexagon \u00b7 CPU attention", "metric": "pp2048", "mean": 2875.49, "run1": 2877.63, "run2": 2879.18, "run3": 2869.67, "revision": "59b716523"}, {"backend": "Hexagon \u00b7 CPU attention", "metric": "pp4096", "mean": 1808.8, "run1": 1847.4, "run2": 1809, "run3": 1770, "revision": "59b716523"}, {"backend": "Hexagon \u00b7 CPU attention", "metric": "tg32", "mean": 89.07, "run1": 80.0893, "run2": 93.3602, "run3": 93.7678, "revision": "59b716523"}];
+const choice = document.querySelector('select');
+function draw(){
+ const list = rows.filter(x=>x.metric===choice.value).sort((a,b)=>b.mean-a.mean);
+ document.querySelector('main').innerHTML=list.map(x=>
+ `<section><strong>${x.mean.toFixed(2)} t/s</strong>${x.backend}
+ <div style="width:${100*x.mean/list[0].mean}%"></div>
+ <small>${[x.run1,x.run2,x.run3].map(n=>n.toFixed(2)).join(' · ')} &nbsp; / &nbsp; ${x.revision}</small></section>`).join('');
+}
+choice.onchange=draw;draw();
+</script></html>

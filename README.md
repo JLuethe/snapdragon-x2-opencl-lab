@@ -4,6 +4,8 @@ Can the Zenbook A16's Adreno X2-90 beat Oryon for local LLMs under native Linux?
 
 **OpenCL works on the X2-90 with local patches.** The patched backend offloaded [all 17 layers](results/modules/placement.txt) of Llama 3.2 1B Q4_0. The tuned CPU still processed prompts faster in our tests.
 
+[Four-backend leaderboard and operation traces](X2-RESULTS.md) · [Interactive HTML](results/x2/leaderboard.html) · [Raw samples](results/x2/league.csv)
+
 ## Project status · December 19, 2026
 
 These results come from one Zenbook A16 running native Linux. “Fixed locally” means the fix works in the lab configuration. Stock llama.cpp still needs changes for this GPU.
@@ -14,7 +16,7 @@ These results come from one Zenbook A16 running native Linux. “Fixed locally�
 | GPU detection | ✅ Fixed locally | The [stock module](results/modules/upstream.devices) rejected the device at subgroup detection. The [patched module](results/followup/width.txt) recognized it. |
 | Kernel compilation | ✅ Fixed locally | Fixed the [Q4_K address space](results/followup/compiler.txt) and two [argsort pointer casts](results/study/argsort-compiler.txt) that Rusticl rejected. |
 | CPU performance | ✅ Fixed locally | Avoiding a scalar [flash-attention path](ISOLATION.md#cpu-flash-attention) cut time to first text on the same 16K document from 284.1 to 42.7 seconds. All [3,160 checks](results/isolation/cpu-fa.csv) passed. |
-| GPU performance | 🟡 Improved | The [128 × 64 tile](CACHE-STUDY.md#full-model-tile-trial) averaged 655 vs 537 tokens/s (+22%) for tile48 in a matched 2,048-token trial. The goal is 700 tokens/s. |
+| GPU performance | 🟢 700 target reached | [731.5 tokens/s](X2-RESULTS.md) on pp2048 using tile128 and a 2,048-token microbatch. The CPU averaged 1,406.5. |
 | GPU accuracy | 🔴 Unresolved | [tile48 and tile128](results/cache-study/tile128.csv) missed three of nine logit checks on the same 2K document. The preferred token changed at step 7. |
 | Hexagon precision | 🟡 Mixed results | FP16 matrix operations with CPU attention passed [32 short checks](results/isolation/htp20.csv). The [16K handoff missed one tolerance, while 32K passed both](SPRINT.md#hexagon-at-16k-and-32k). |
 | Qwen4 and Nemotron Cascade 3 | 🟡 Partial | [Selected experts ran on OpenCL](FOLLOWUP.md#model-placement-and-timing). CPU generation was faster for both models. [Hexagon placement](STUDY.md#where-hexagon-ran-on-the-large-models) also varied by operation. |

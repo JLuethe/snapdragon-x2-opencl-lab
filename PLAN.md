@@ -1,6 +1,12 @@
 # X2 OpenCL work plan
 
-## Active backlog · December 19, 2026
+## Latest measurements
+
+[Six-workstream report](X2-RESULTS.md) covers 279 operation comparisons per path, the 731.5 tokens/s OpenCL run, 8K flash attention, verified Hexagon handoff, the four-backend leaderboard and automatic upstream testing.
+
+Next, isolate the first feed-forward output by replaying identical inputs, check whether the 8K kernel improvement survives a full 8K prompt, and measure sustained OpenCL throughput. Keep the Hexagon cap and CPU verification until longer-context accuracy is established.
+
+## Earlier backlog · December 19, 2026
 
 The next decision is whether a device can shorten time to first text without compromising the CPU continuation. Start with the two accuracy failures, then profile, tune and compare against the faster CPU control. Work below can proceed during upstream review. Earlier plans and outcomes follow this tracker.
 

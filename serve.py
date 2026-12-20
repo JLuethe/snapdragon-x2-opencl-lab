@@ -22,10 +22,11 @@ FAILURES = (OSError, ValueError, RuntimeError, KeyError, http.client.HTTPExcepti
 class Engine:
     def __init__(self, model, backend, threshold, folder, stack):
         self.model = model
-        self.backend = backend
+        self.verify = backend == "htp-verified"
+        self.backend = "htp-fp16" if self.verify else backend
         self.threshold = threshold
         self.folder = folder
-        self.cpu_kind = "htp-cpu" if backend in ("htp", "htp-fp16") else "cpu"
+        self.cpu_kind = "htp-cpu" if self.backend in ("htp", "htp-fp16") else "cpu"
         self.host = stack.enter_context(contextlib.ExitStack())
         self.device = stack.enter_context(contextlib.ExitStack())
         self.cpu = self.start(self.cpu_kind, self.host)
@@ -72,6 +73,9 @@ class Engine:
             "temperature": 0,
             "cache_prompt": True,
         }
+        verification = "not-run"
+        if self.verify:
+            data["return_tokens"] = True
         threshold = self.threshold
         if threshold is None:
             cold, warm = {
@@ -91,6 +95,22 @@ class Engine:
                 if result["timings"]["prompt_n"] != 1:
                     raise RuntimeError("cache miss")
                 route = self.backend
+                if self.verify:
+                    # Re-evaluate the whole prompt on an empty CPU slot, including every greedy step.
+                    self.cpu.erase()
+                    ref = self.cpu.post("completion", **dict(data, cache_prompt=False))
+                    if ref["timings"]["prompt_n"] != len(ids):
+                        raise RuntimeError("CPU verification did not evaluate the full prompt")
+                    if (ref.get("tokens") and result.get("tokens") == ref["tokens"]
+                            and len(ref["tokens"]) == ref["timings"]["predicted_n"]
+                            and result["content"] == ref["content"]
+                            and result["timings"]["predicted_n"] == ref["timings"]["predicted_n"]):
+                        route = "htp-verified"
+                        verification = "match"
+                    else:
+                        route = "cpu-reference"
+                        verification = "mismatch" if ref.get("tokens") and result.get("tokens") else "missing-tokens"
+                        result = ref
             except FAILURES:
                 self.device.close()
                 self.gpu = None
@@ -107,6 +127,7 @@ class Engine:
             "cpu_prompt_tokens": result["timings"]["prompt_n"],
             "generated": result["timings"]["predicted_n"],
             "transfer_ms": transfer,
+            "verification": verification,
             "total_ms": round(1000 * (time.monotonic() - start), 2),
         }
 
@@ -174,7 +195,7 @@ def main():
     p.add_argument("model", type=Path)
     p.add_argument(
         "--backend",
-        choices=["htp", "htp-fp16", "guard", "lab", "vulkan"],
+        choices=["htp", "htp-fp16", "htp-verified", "guard", "lab", "vulkan"],
         default="guard",
     )
     p.add_argument("--port", type=int, default=8091)
