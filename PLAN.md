@@ -13,12 +13,23 @@ it cuts 15-layer waits from 164 to 77 per 2K prompt.
 The combined q4pack profile also passed 108 checks and matched 12 independent
 responses through 8K. The tuned CPU remains faster.
 
-1. Isolate the last three single-token Q4 projections and the Q6_K output
-   projection. These four operations still differ in identical-input replay.
-2. Profile the activation packing pass and reuse scratch storage on the in-order
-   queue. Compare repeated timings against q4norm at the same depth.
-3. Keep the tuned CPU as the speed baseline and report CPU-heavy placements
-   separately from GPU-heavy runs.
+## Matrix multiplication
+
+The [GEMM study](GEMM.md) resolved the three Q4 and one Q6_K single-token
+differences in replay. Reusing per-context scratch eliminated buffer allocations
+on the next two 2K prompts. Changing the tile geometry halved standalone kernel
+time on the tested shape. At four layers the combined profile reached 710
+tokens/s compared with 597 for q4pack in the same benchmark series.
+At 17 layers, separate Q4_1 multiply and add rounding restored agreement.
+Both 15 and 17 layers passed all 108 checks with zero measured error through
+8K. The corrected 17-layer hybrid reached 216 tokens/s with CPU attention.
+
+1. Profile Q4_0 weight reads and test a layout that stores adjacent output rows
+   together. Include model upload cost and additional memory use.
+2. Compare repeated matched CPU controls at each offload depth and keep the
+   accuracy gate separate from timing. The CPU still leads.
+3. Test different model widths and longer independent generations. The Q6_K
+   specialization currently targets the Llama 1B output shape only.
 
 ## Previous measurements
 

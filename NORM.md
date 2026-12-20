@@ -88,6 +88,9 @@ of 1,384 tokens/s. The earlier tile128 three-layer mean of 1,302 remains higher,
 though its accuracy coverage was narrower. Reducing GPU work improves throughput
 without demonstrating a GPU advantage.
 
+The [next matrix multiplication study](GEMM.md) addresses the remaining
+single-token differences and measures scratch reuse and smaller tiles.
+
 ## Numerical isolation
 
 The [standalone RMS comparison](results/norm/direct.csv) found zero numerical

@@ -1,4 +1,5 @@
 // Count calls from a single lab process. Counters are sampled around prefill only.
+#define CL_USE_DEPRECATED_OPENCL_1_2_APIS
 #define CL_TARGET_OPENCL_VERSION 300
 #include <CL/cl.h>
 #include <atomic>
@@ -6,11 +7,14 @@
 #include <dlfcn.h>
 #include <cstdlib>
 
+#define NEXT(fn) static auto next = reinterpret_cast<decltype(&fn)>(dlsym(RTLD_NEXT, #fn)); if (!next) std::abort()
+#include "cl-events.h"
+
 static std::atomic<uint64_t> counts[7]{};
 extern "C" void lab_snapshot(uint64_t *out) {
+    sample_events();
     for (int i = 0; i < 7; ++i) out[i] = counts[i].load();
 }
-#define NEXT(fn) static auto next = reinterpret_cast<decltype(&fn)>(dlsym(RTLD_NEXT, #fn)); if (!next) std::abort()
 #define IO(fn, index, qualifier) \
 extern "C" cl_int fn(cl_command_queue queue, cl_mem mem, cl_bool blocking, size_t offset, size_t size, \
                      qualifier void *ptr, cl_uint n, const cl_event *events, cl_event *out) { \
@@ -35,5 +39,15 @@ extern "C" cl_int clEnqueueNDRangeKernel(cl_command_queue queue, cl_kernel kerne
         const cl_event *events, cl_event *out) {
     NEXT(clEnqueueNDRangeKernel);
     ++counts[6];
-    return next(queue, kernel, dim, offset, global, local, n, events, out);
+    if (!collecting) return next(queue, kernel, dim, offset, global, local, n, events, out);
+    submission s{};
+    cl_int rc = next(queue, kernel, dim, offset, global, local, n, events, &s.event);
+    if (rc) return rc;
+    if (out) {
+        if (clRetainEvent(s.event)) std::abort();
+        *out = s.event;
+    }
+    if (clGetKernelInfo(kernel, CL_KERNEL_FUNCTION_NAME, sizeof s.name, s.name, nullptr)) std::abort();
+    pending.push_back(s);
+    return CL_SUCCESS;
 }

@@ -22,7 +22,9 @@ extern "C" void quantize_row_q8_0(const float *, void *, int64_t);
 extern "C" void quantize_row_q8_1(const float *, void *, int64_t);
 
 int main() {
-    const bool prepack = std::getenv("LAB_PREPACK") != nullptr;
+    const bool separate = std::getenv("LAB_AFFINE") != nullptr;
+    const bool tile = separate || std::getenv("LAB_TILE") != nullptr;
+    const bool prepack = tile || std::getenv("LAB_PREPACK") != nullptr;
     const bool fast = prepack || std::getenv("LAB_PACKED") != nullptr;
     cl_platform_id platform;
     cl_device_id device;
@@ -37,8 +39,9 @@ int main() {
     std::uniform_real_distribution<float> random(-1, 1);
     puts("type,m,n,k,outputs,changed,nmse,max_abs");
     for (int affine : {0, 1}) {
-        std::ifstream f(prepack ? ".lab/q4pack-src/ggml/src/ggml-opencl/kernels/mul_mm_q4_" +
-                                   std::to_string(affine) + "_f32_l4_lm.cl" : "q4-cpu.cl");
+        const std::string variant = separate ? "q4exact" : tile ? "q4tile" : "q4pack";
+        std::ifstream f(prepack ? ".lab/" + variant + "-src/ggml/src/ggml-opencl/kernels/mul_mm_q4_" +
+                                      std::to_string(affine) + "_f32_l4_lm.cl" : "q4-cpu.cl");
         if (!f) return 2;
         std::string source{std::istreambuf_iterator<char>(f), {}};
         const char *src = source.c_str();
@@ -55,8 +58,11 @@ int main() {
         auto kernel = clCreateKernel(
             program, affine ? "kernel_mul_mm_q4_1_f32_l4_lm" : "kernel_mul_mm_q4_0_f32_l4_lm", &err);
         OK(err);
-        for (int k : {32, 2048, 8192}) {
-            const int m = 67, n = 65, blocks = k / 32;
+        constexpr int widths[]{32, 2048, 8192};
+        const int cases = tile && !affine ? 6 : 3;
+        for (int test = 0; test < cases; ++test) {
+            const int k = widths[test % 3], n = test < 3 ? 65 : 1;
+            const int m = 67, blocks = k / 32;
             std::vector<unsigned char> q(m * k / 2);
             std::vector<__fp16> scale(m * blocks), minimum(m * blocks);
             std::vector<float> x(n * k + 4), y(m * n + 8, 12345);
@@ -66,12 +72,13 @@ int main() {
                 v = random(rng) / 8;
             for (auto &v : minimum)
                 v = random(rng);
-            for (int i = k + 4; i < n * k + 4; i++)
+            const int first = n == 1 ? 4 : k + 4;
+            for (int i = first; i < n * k + 4; i++)
                 x[i] = random(rng) * 3;
-            // A zero row, then a block with exact half-integer rounding ties.
-            x[k + 4] = 127;
-            x[k + 5] = 2.5f;
-            x[k + 6] = -3.5f;
+            // Start with a zero row in GEMM. Include exact rounding ties in both paths.
+            x[first] = 127;
+            x[first + 1] = 2.5f;
+            x[first + 2] = -3.5f;
             auto upload = [&](auto &v) {
                 auto mem = clCreateBuffer(ctx, CL_MEM_READ_WRITE | CL_MEM_COPY_HOST_PTR,
                                           v.size() * sizeof(v[0]), v.data(), &err);
@@ -107,8 +114,10 @@ int main() {
             add(cl_ulong(16));
             for (int arg : {k, m, 1, n, 1, k, k, m, m * k, n * k, n * m, 1, 1})
                 add(arg);
-            const size_t wg = fast ? 256 : 128;
-            size_t global[] = {2*wg, 2, 1}, local[] = {wg, 1, 1};
+            const size_t wg = tile && !affine ? 128 : fast ? 256 : 128;
+            const size_t edge = tile && !affine ? 32 : 64;
+            const size_t rows = n == 1 ? wg : edge;
+            size_t global[] = {((m+rows-1)/rows)*wg, (n+edge-1)/edge, 1}, local[] = {wg, 1, 1};
             OK(clEnqueueNDRangeKernel(queue, kernel, 3, nullptr, global, local, 0, nullptr, nullptr));
             OK(clEnqueueReadBuffer(queue, e, CL_TRUE, 0, y.size() * 4, y.data(), 0, nullptr, nullptr));
             for (int i = 0; i < 4; i++)
@@ -137,7 +146,14 @@ int main() {
                             int w = (q[16 * ib + r % 16] >> (r < 16 ? 0 : 4)) & 15;
                             dot += (w - (affine ? 0 : 8)) * (affine ? v[j].v[r] : u[j].v[r]);
                         }
-                        acc = std::fma(float(dot), float(scale[ib]) * float(affine ? v[j].d : u[j].d), acc);
+                        float d = float(scale[ib]) * float(affine ? v[j].d : u[j].d);
+                        if (affine && separate) {
+                            // Match the two-row ARM Q4_1 implementation, including product rounding.
+                            volatile float product = float(dot) * d;
+                            acc += product;
+                        } else {
+                            acc = std::fma(float(dot), d, acc);
+                        }
                         if (affine)
                             bias += float(minimum[ib]) * float(v[j].s);
                     }
