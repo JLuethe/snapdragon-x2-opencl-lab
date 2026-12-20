@@ -4,8 +4,10 @@
 
 [Layer replay and offloading](SCALING.md) found a preferred-token change with the earlier
 three-layer workaround at 8K. The new q4cpu hybrid cleared 108 checks with four layers.
-The 15-layer profile passed the original 27 checks. Test it at 4K and 8K. Prioritize reducing graph transfers and testing independent free-running continuations
-before promoting the profile. Keep the numerical and top-token requirements separate.
+The [follow-up](OFFLOAD.md) extends 15 layers to 108 checks through 8K. The tuned
+four-layer GPU gate reduced transfer volume by 55.1%. Keep CPU normalization after
+a token change at step 102 with GPU normalization. Validate the tuned gate at
+15 layers and on more independent prompts before promoting it. Keep the numerical and top-token requirements separate.
 
 ## Previous measurements
 

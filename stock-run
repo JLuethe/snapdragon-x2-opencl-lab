@@ -4,8 +4,8 @@ set -euo pipefail
 lab=$(cd "$(dirname "$0")" && pwd)
 mode=${1:-}
 case "$mode" in
-    cpu|upstream|x2|pr34503|profile|guard|tile128|q4cpu|q8match|half-a|half-b|lab|fast|tile32|tile16|tile48|prefill|q6-rows|vulkan) shift ;;
-    *) echo 'Usage: stock-run cpu|upstream|x2|pr34503|profile|guard|tile128|q4cpu|q8match|half-a|half-b|lab|fast|tile32|tile16|tile48|prefill|q6-rows|vulkan llama-bench|llama-completion|llama-server|test-backend-ops [args...]' >&2; exit 2 ;;
+    cpu|upstream|x2|pr34503|profile|guard|tile128|q4cpu|q4fast|q4gate|q8match|half-a|half-b|lab|fast|tile32|tile16|tile48|prefill|q6-rows|vulkan) shift ;;
+    *) echo 'Usage: stock-run cpu|upstream|x2|pr34503|profile|guard|tile128|q4cpu|q4fast|q4gate|q8match|half-a|half-b|lab|fast|tile32|tile16|tile48|prefill|q6-rows|vulkan llama-bench|llama-completion|llama-server|test-backend-ops [args...]' >&2; exit 2 ;;
 esac
 case "${1:-}" in
     llama-bench|llama-completion|llama-server|test-backend-ops) bin="$lab/.lab/host/bin/$1"; shift ;;

@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <cmath>
 #include <cstdio>
+#include <cstdlib>
 #include <fstream>
 #include <iterator>
 #include <string>
@@ -21,6 +22,7 @@ extern "C" void quantize_row_q8_0(const float *, void *, int64_t);
 extern "C" void quantize_row_q8_1(const float *, void *, int64_t);
 
 int main() {
+    const bool fast = std::getenv("LAB_PACKED") != nullptr;
     cl_platform_id platform;
     cl_device_id device;
     OK(clGetPlatformIDs(1, &platform, nullptr));
@@ -40,6 +42,7 @@ int main() {
         auto program = clCreateProgramWithSource(ctx, 1, &src, nullptr, &err);
         OK(err);
         std::string flags = "-cl-std=CL3.0 -DQ4_AFFINE=" + std::to_string(affine);
+        if (fast) flags += " -DTM=4 -DTN=4 -DPACKED";
         if (clBuildProgram(program, 1, &device, flags.c_str(), nullptr, nullptr)) {
             char log[8192] = {};
             clGetProgramBuildInfo(program, device, CL_PROGRAM_BUILD_LOG, sizeof log, log, nullptr);
@@ -85,7 +88,8 @@ int main() {
             add(cl_ulong(16));
             for (int arg : {k, m, 1, n, 1, k, k, m, m * k, n * k, n * m, 1, 1})
                 add(arg);
-            size_t global[] = {256, 2, 1}, local[] = {128, 1, 1};
+            const size_t wg = fast ? 256 : 128;
+            size_t global[] = {2*wg, 2, 1}, local[] = {wg, 1, 1};
             OK(clEnqueueNDRangeKernel(queue, kernel, 3, nullptr, global, local, 0, nullptr, nullptr));
             OK(clEnqueueReadBuffer(queue, e, CL_TRUE, 0, y.size() * 4, y.data(), 0, nullptr, nullptr));
             for (int i = 0; i < 4; i++)

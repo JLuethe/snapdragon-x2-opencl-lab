@@ -2,7 +2,7 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 mode=${2:-q4cpu}
-[[ $mode == q4cpu || $mode == tile128 ]]
+[[ $mode == q4cpu || $mode == q4fast || $mode == tile128 ]]
 mkdir -p .lab/scaling
 unset LAB_SUITE LAB_REPLAY LAB_EXTENDED LAB_TRACE_LAYERS LAB_CPU_NORM_ATTN LAB_STATIC_SPLIT GGML_OPENCL_OPFILTER
 base=.lab/scaling/$mode

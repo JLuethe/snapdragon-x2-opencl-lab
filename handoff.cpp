@@ -11,6 +11,7 @@
 #include <string>
 #include <vector>
 #include <unistd.h>
+extern "C" void lab_snapshot(uint64_t *) __attribute__((weak));
 
 using clock_type = std::chrono::steady_clock;
 static double elapsed(clock_type::time_point start) {
@@ -41,10 +42,10 @@ struct run {
         check(model);
         auto c = llama_context_default_params();
         c.n_ctx = std::getenv("LAB_LONG") ? 33792 : 4096;
-        if (std::getenv("LAB_EXTENDED")) c.n_ctx = 8448;
+        if (std::getenv("LAB_EXTENDED") || std::getenv("LAB_API8K")) c.n_ctx = 8448;
         c.n_batch = 2048;
         if (std::getenv("LAB_FULL_BATCH")) c.n_ubatch = 2048;
-        c.n_threads = c.n_threads_batch = 12;
+        c.n_threads = c.n_threads_batch = std::getenv("LAB_SIX_THREADS") ? 6 : 12;
         c.offload_kqv = c.op_offload = dev != nullptr;
         if (std::getenv("LAB_CPU_NORM_ATTN")) c.offload_kqv = false;
         if (dev && layers && std::getenv("LAB_TRACE_HANDOFF") && std::getenv("LAB_STATIC_SPLIT")) {
@@ -221,7 +222,19 @@ static bool trace_handoff(run &cpu, run &device, const std::vector<llama_token> 
         report("cpu", i+1, cpu.eval({history[i]}, n+i));
     }
     cpu.clear();
-    report("device", 0, device.eval(prompt, 0));
+    uint64_t before[7]{}, after[7]{};
+    if (lab_snapshot) lab_snapshot(before);
+    const auto start = clock_type::now();
+    const auto device_logits = device.eval(prompt, 0);
+    const double prefill_ms = elapsed(start);
+    if (lab_snapshot) {
+        lab_snapshot(after);
+        fprintf(stderr, "counter,%s,%d,%.4f", task ? task : "single", n, prefill_ms);
+        for (int i=0; i<7; ++i) fprintf(stderr, ",%llu", (unsigned long long)(after[i]-before[i]));
+        fprintf(stderr, "\n");
+        check(after[6] > before[6]);
+    }
+    report("device", 0, device_logits);
     const auto exported = save(device);
     if (std::getenv("LAB_ISOLATE_KV")) {
         isolate_cache(cpu, n, state, exported, restore, save, history, reference);
@@ -229,6 +242,27 @@ static bool trace_handoff(run &cpu, run &device, const std::vector<llama_token> 
     restore(exported);
     for (int i = 0; i < 8; ++i) {
         report("device", i+1, cpu.eval({history[i]}, n+i));
+    }
+    if (std::getenv("LAB_GENERATE")) {
+        // Greedy first token comes from the corresponding prefill. Each continuation
+        // consumes only its own choices, starting from its own restored cache.
+        auto generate = [&](const char *kind, const std::vector<uint8_t> &cache, const std::vector<float> &initial) {
+            restore(cache);
+            std::vector<llama_token> ids;
+            auto next = top(initial);
+            for (int i=0; i<128; ++i) {
+                ids.push_back(next);
+                if (llama_vocab_is_eog(llama_model_get_vocab(cpu.model), next) || i == 127) break;
+                next = top(cpu.eval({next}, n+i));
+            }
+            fprintf(stderr, "generated,%s,%d,%s", task ? task : "single", n, kind);
+            for (auto token : ids) fprintf(stderr, ",%d", token);
+            fprintf(stderr, "\n");
+            return ids;
+        };
+        const auto expected = generate("cpu", state, reference.front());
+        const auto actual = generate("hybrid", exported, device_logits);
+        valid &= actual == expected;
     }
     return valid;
 }
@@ -292,13 +326,15 @@ int main(int argc, char **argv) {
                 return valid ? 0 : 1;
             }
             std::ifstream input(argv[3]);
-            std::vector<llama_token> prompt(std::getenv("LAB_LONG") ? 16384 : 2048);
+            const bool api = std::getenv("LAB_API8K") != nullptr;
+            std::vector<llama_token> prompt(api ? 8192 : std::getenv("LAB_LONG") ? 16384 : 2048);
             for (auto &token : prompt) {
                 check(bool(input >> token) && token >= 0 && token < cpu.vocab);
             }
             input >> std::ws;
             check(input.eof());
-            return trace_handoff(cpu, gpu, prompt) ? 0 : 1;
+            if (api) puts("task,tokens,source,step,nmse,top_match,shift,centered,tv");
+            return trace_handoff(cpu, gpu, prompt, api ? "api" : nullptr) ? 0 : 1;
         }
         printf("tokens,round,cpu_ms,gpu_ms,transfer_ms,bytes,pp_nmse,pp_top_match,next_nmse,next_top_match,cpu_next_ms,hybrid_next_ms,rss_kib");
         puts(diagnostic ? ",pp_shift,pp_centered,pp_tv,next_shift,next_centered,next_tv" : "");

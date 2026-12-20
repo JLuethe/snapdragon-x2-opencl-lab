@@ -17,7 +17,7 @@ These results come from one Zenbook A16 running native Linux. “Fixed locally�
 | Kernel compilation | ✅ Fixed locally | Fixed the [Q4_K address space](results/followup/compiler.txt) and two [argsort pointer casts](results/study/argsort-compiler.txt) that Rusticl rejected. |
 | CPU performance | ✅ Fixed locally | Avoiding a scalar [flash-attention path](ISOLATION.md#cpu-flash-attention) cut time to first text on the same 16K document from 284.1 to 42.7 seconds. All [3,160 checks](results/isolation/cpu-fa.csv) passed. |
 | GPU performance | 🟢 700 target reached | [731.5 tokens/s](X2-RESULTS.md) on pp2048 using tile128 and a 2,048-token microbatch. The CPU averaged 1,406.5. |
-| GPU accuracy | 🟡 Hybrid validated on 12 histories | [CPU-style Q4 with four layers offloaded](SCALING.md) passed all 108 checks through 8K. Full GPU execution still diverges. |
+| GPU accuracy | 🟡 Hybrid validated on 12 histories | [Four and 15 offloaded layers](OFFLOAD.md) each passed 108 checks through 8K with CPU attention and normalization. Full GPU execution still diverges. |
 | Hexagon precision | 🟡 Mixed results | FP16 matrix operations with CPU attention passed [32 short checks](results/isolation/htp20.csv). The [16K handoff missed one tolerance, while 32K passed both](SPRINT.md#hexagon-at-16k-and-32k). |
 | Qwen4 and Nemotron Cascade 3 | 🟡 Partial | [Selected experts ran on OpenCL](FOLLOWUP.md#model-placement-and-timing). CPU generation was faster for both models. [Hexagon placement](STUDY.md#where-hexagon-ran-on-the-large-models) also varied by operation. |
 

@@ -1,6 +1,6 @@
 # How far can OpenCL offload go without changing the answer?
 
-**The four-layer hybrid passed all 108 numerical and preferred-token checks.**
+**The four- and 15-layer hybrids each passed all 108 numerical and preferred-token checks.**
 All 96 continuation comparisons had zero measured error. The 12 prefill comparisons
 had small differences with a peak NMSE of 0.000239. The threshold remained 0.001.
 This is an opt-in diagnostic profile. The existing service defaults are unchanged.
@@ -10,9 +10,9 @@ This is an opt-in diagnostic profile. The existing service defaults are unchange
 | tile128 · 3 layers | [27/27](results/accuracy/tile128-3.csv) | 27/27 | 27/27 | 26/27 |
 | tile128 · 4 layers | [26/27](results/accuracy/tile128-4.csv) | 27/27 | 27/27 | 25/27 |
 | q4cpu hybrid · 4 layers | [27/27](results/scaling/q4cpu-4-mm.csv) | 27/27 | 27/27 | [27/27](results/scaling/q4cpu-4-extra-mm.csv) |
-| q4cpu hybrid · 15 layers | [27/27](results/scaling/q4cpu-15-mm.csv) | Untested | Untested | Untested |
+| q4cpu hybrid · 15 layers | [27/27](results/scaling/q4cpu-15-mm.csv) | 27/27 | 27/27 | [27/27](results/offload/q4cpu-15-extra-mm.csv) |
 
-[All counts and maximum errors](results/scaling/summary.csv) · [Placement logs](results/scaling/placement.txt)
+[Initial counts and maximum errors](results/scaling/summary.csv) · [Placement logs](results/scaling/placement.txt)
 
 The four layers include the final three transformer blocks and output. OpenCL handles
 matrix products and some auxiliary operations. The CPU handles normalization, rotary
@@ -22,15 +22,14 @@ combined effect. The API token change and graph error on 8K both disappeared.
 
 The 15-layer trial starts offload at transformer block 2, after the two Q4_1 down
 projections. Its recorded metrics matched the four-layer trial on all three original
-prompts. This placement used 662.51 MiB of OpenCL model buffers and 144 graph splits,
+prompts and in the [extended study](OFFLOAD.md). This placement used 662.51 MiB of OpenCL model buffers and 144 graph splits,
 compared with 303.43 MiB and 34 splits at four layers. The layer count refers to weight
 placement. The graph still uses both processors.
 
 **Speed remains a limitation.** The four-layer hybrid averaged [428.83 prompt tokens/s](results/scaling/profile.json)
 over three 2K trials, versus [1,384.01 on CPU](results/accuracy/speed.csv) in the earlier run.
 The test excludes handoff and generation. Both the kernel and placement changed, so this
-does not isolate transfer cost. Use the tuned CPU for speed. Check 15 layers on longer
-prompts before relying on it beyond the original three cases.
+does not isolate transfer cost. Use the tuned CPU for speed. Independent response tests for the revised four-layer hybrid are in the [follow-up study](OFFLOAD.md).
 
 ## Accuracy criteria and controls
 
