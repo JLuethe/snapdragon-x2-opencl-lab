@@ -24,3 +24,14 @@ The Llama 3.2 1B control reported 17/17 layers offloaded with flash attention en
 | 512 | 725.25 | 729.35 | 6 |
 
 At 512 tokens the change was +0.57% in base / PR / PR / base order. The sample ranges overlap. Turnip reported no integer dot or matrix cores, so this run gives little evidence for a speedup on Linux. These checks establish placement and limited operator correctness. They do not reproduce the Windows Qwen3 workload or validate whole-model logits.
+
+## OpenCL after the merges
+
+On a1b437e the stock and portable builds used identical generic kernel settings, without Qualcomm-specific Adreno source or binary optimizations. The ggml.h, ggml-backend.h and ggml-backend-impl.h headers matched the existing host snapshot. Build peak was 47.1°C.
+
+| Variant | Module SHA-256 | Device test |
+|---|---|---|
+| Stock | 24f6e4975ae371a2c5a8835a193db45160e20200872a04d697182fc14faa8e6a | Dropped X2-90 for missing subgroup extensions, CPU only |
+| Portable | 65856325ec99caa3dd10c8ce17eb32af0f7713d2c927559aa8b419236c8f175b | [14/14 small Q4_0 cases passed](portable.csv), peak 54.0°C |
+
+Run merged-opencl.sh and then small-opencl.sh with stock and portable separately under the lab guard. The portable build applies discovery, shuffle, driver selection, argsort, workgroup, MoE and two selected kernel compatibility changes. Rusticl still warns about unpatched libclc. This check verifies small matrix multiplication only. No inference speedup or numerical equivalence for merged attention and speculative decoding follows from it.
