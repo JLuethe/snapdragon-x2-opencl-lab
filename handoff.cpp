@@ -176,7 +176,7 @@ static void isolate_cache(run &cpu, int n, const std::vector<uint8_t> &base,
 }
 
 // Hold token history fixed and test the CPU serializer separately from device prefill.
-static bool trace_handoff(run &cpu, run &device, const std::vector<llama_token> &prompt) {
+static bool trace_handoff(run &cpu, run &device, const std::vector<llama_token> &prompt, const char *task = nullptr) {
     auto save = [](run &source) {
         std::vector<uint8_t> data(llama_state_seq_get_size(source.ctx, 0));
         check(!data.empty() && llama_state_seq_get_data(source.ctx, data.data(), data.size(), 0) == data.size());
@@ -194,12 +194,16 @@ static bool trace_handoff(run &cpu, run &device, const std::vector<llama_token> 
         history.push_back(top(reference.back()));
         reference.push_back(cpu.eval({history.back()}, n+i));
     }
-    puts("tokens,source,step,nmse,top_match,shift,centered,tv");
+    if (!task) puts("tokens,source,step,nmse,top_match,shift,centered,tv");
     bool valid = true;
     auto report = [&](const char *source, int step, const std::vector<float> &actual) {
         const auto &ref = reference[step];
         const double error = nmse(ref, actual);
         valid &= error < 0.001;
+        if (task) {
+            printf("%s,", task);
+            valid &= top(ref) == top(actual) && (std::strcmp(source, "cpu") != 0 || error == 0);
+        }
         printf("%d,%s,%d,%.9g,%d", n, source, step, error, top(ref) == top(actual));
         if (top(ref) != top(actual)) {
             const int a = top(ref), b = top(actual);
@@ -247,7 +251,7 @@ int main(int argc, char **argv) {
             std::ifstream input(argv[3]);
             std::vector<llama_token> prompt(512);
             for (auto &id : prompt) check(bool(input >> id) && id >= 0 && id < cpu.vocab);
-            puts("index,name,op,buffer,elements,changed,nmse,max_abs");
+            printf("index,name,op,buffer,elements,changed,nmse,max_abs%s\n", replay ? ",weights,checked_inputs" : "");
             fflush(stdout);
             cpu.eval(prompt, 0);
             gpu.eval(prompt, 0);
@@ -257,6 +261,20 @@ int main(int argc, char **argv) {
         const bool diagnostic = std::getenv("LAB_DIAGNOSTIC") != nullptr;
         if (std::getenv("LAB_TRACE_HANDOFF")) {
             check(argc == 4);
+            if (std::getenv("LAB_SUITE")) {
+                std::ifstream input(argv[3]);
+                puts("task,tokens,source,step,nmse,top_match,shift,centered,tv");
+                for (const char *task : {"document", "code", "reason"}) {
+                    std::vector<llama_token> prompt(2048);
+                    for (auto &token : prompt) check(bool(input >> token) && token >= 0 && token < cpu.vocab);
+                    cpu.clear();
+                    gpu.clear();
+                    valid &= trace_handoff(cpu, gpu, prompt, task);
+                }
+                input >> std::ws;
+                check(input.eof());
+                return valid ? 0 : 1;
+            }
             std::ifstream input(argv[3]);
             std::vector<llama_token> prompt(std::getenv("LAB_LONG") ? 16384 : 2048);
             for (auto &token : prompt) {

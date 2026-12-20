@@ -18,11 +18,15 @@ htp)
     opts=(env LAB_LONG=1 GGML_HEXAGON_MM_SELECT=2 GGML_HEXAGON_FA_SELECT=0
         LD_LIBRARY_PATH="$lib:$root/fastrpc-src/src/.libs" ADSP_LIBRARY_PATH="$lib" LAB_BACKEND_DIR="$lib")
     ;;
-guard|tile128|q8match|half-a|half-b|tile48)
+guard|tile128|q8match|q8both|q8sum|half-a|half-b|tile48)
     includes=(-I.lab/stock/include -I.lab/stock/ggml/include)
     lib="$PWD/.lab/host/bin"
     dev=GPUOpenCL
-    tail -1 "${3:-.lab/ids.txt}" >"$tmp/ids"
+    if [[ -n ${LAB_SUITE:-} ]]; then
+        cat .lab/{document,code,reason}-2048.txt >"$tmp/ids"
+    else
+        tail -1 "${3:-.lab/ids.txt}" >"$tmp/ids"
+    fi
     opts=(./rusticl env -u LAB_RUSTICL -u LAB_LONG -u LAB_BACKEND_DIR
         LD_PRELOAD="$PWD/.lab/ops-cpu/bin/libggml-cpu.so.1"
         GGML_BACKEND_PATH="$PWD/.lab/$mode-module/bin/libggml-opencl.so" GGML_OPENCL_KERNEL_CACHE_DIR="/tmp/cache-$mode")

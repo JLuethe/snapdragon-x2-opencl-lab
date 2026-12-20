@@ -4,7 +4,7 @@
 
 [Six-workstream report](X2-RESULTS.md) covers 279 operation comparisons per path, the 731.5 tokens/s OpenCL run, 8K flash attention, verified Hexagon handoff, the four-backend leaderboard and automatic upstream testing.
 
-Next, isolate the first feed-forward output by replaying identical inputs, check whether the 8K kernel improvement survives a full 8K prompt, and measure sustained OpenCL throughput. Keep the Hexagon cap and CPU verification until longer-context accuracy is established.
+[Identical-input replay](ACCURACY.md) isolated a Q4_1 rounding discrepancy and validated a three-layer workaround on 27 checkpoints. Next, test unseen prompts and longer continuations, check whether the 8K kernel improvement survives a full 8K prompt, and measure sustained OpenCL throughput. Keep the Hexagon cap and CPU verification until longer-context accuracy is established.
 
 ## Earlier backlog · December 19, 2026
 

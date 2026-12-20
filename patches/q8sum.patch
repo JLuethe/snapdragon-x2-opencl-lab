@@ -1,0 +1,104 @@
+--- a/ggml/src/ggml-opencl/kernels/mul_mm_q4_1_f32_l4_lm.cl
++++ b/ggml/src/ggml-opencl/kernels/mul_mm_q4_1_f32_l4_lm.cl
+@@ -37,8 +37,10 @@
+ ) {
+     src1 = (global float4*)((global char*)src1 + offset1);
+     dst  = (global float *)((global char*)dst  + offsetd);
+
++    local float offset_a[BM];
++    local float sum_b[BN];
+     local float buf_a[BM * BK];
+     local float buf_b[BN * BK];
+
+     const int batch_idx = get_global_id(2);
+@@ -59,13 +61,10 @@
+     const int th_c  = tid / (BM / TM);
+
+     const int loadr_a = get_local_id(0) % (BK / LOAD_VEC_A);
+     const int loadc_a = get_local_id(0) / (BK / LOAD_VEC_A);
+-    const int loadr_b = get_local_id(0) % (BK / LOAD_VEC_B);
+-    const int loadc_b = get_local_id(0) / (BK / LOAD_VEC_B);
+
+     const int loadstride_a = get_local_size(0) * LOAD_VEC_A / BK;
+-    const int loadstride_b = get_local_size(0) * LOAD_VEC_B / BK;
+
+     int pos_a = (batch_idx_a * batch_stride_a + ir * BM * stride_a) / LOAD_VEC_A;
+     int pos_b = (batch_idx   * batch_stride_b + ic * BN * stride_b) / LOAD_VEC_B;
+
+@@ -84,13 +83,13 @@
+                 int ib  = idx / 4;
+                 int iqs = idx % 4;
+
+                 float d = (float)src0_d[ib];
+-                float m = (float)src0_m[ib];
++                if (loadr_a == 0) offset_a[loadc_a + l] = (float)src0_m[ib];
+                 global uchar4 * qs = src0_q + ib*4 + iqs;
+                 uchar4 q = *qs;
+-                float4 v1 = (convert_float4((uchar4)((q.s0   )&0x0F, (q.s1   )&0x0F, (q.s2   )&0x0F, (q.s3   )&0x0F)))*d + m;
+-                float4 v2 = (convert_float4((uchar4)((q.s0>>4)&0x0F, (q.s1>>4)&0x0F, (q.s2>>4)&0x0F, (q.s3>>4)&0x0F)))*d + m;
++                float4 v1 = (convert_float4((uchar4)((q.s0   )&0x0F, (q.s1   )&0x0F, (q.s2   )&0x0F, (q.s3   )&0x0F)))*d;
++                float4 v2 = (convert_float4((uchar4)((q.s0>>4)&0x0F, (q.s1>>4)&0x0F, (q.s2>>4)&0x0F, (q.s3>>4)&0x0F)))*d;
+
+                 buf_a[(loadr_a * 4 +  0) * BM + loadc_a + l] = v1.s0;
+                 buf_a[(loadr_a * 4 +  1) * BM + loadc_a + l] = v1.s1;
+                 buf_a[(loadr_a * 4 +  2) * BM + loadc_a + l] = v1.s2;
+@@ -99,8 +98,9 @@
+                 buf_a[(loadr_a * 4 + 17) * BM + loadc_a + l] = v2.s1;
+                 buf_a[(loadr_a * 4 + 18) * BM + loadc_a + l] = v2.s2;
+                 buf_a[(loadr_a * 4 + 19) * BM + loadc_a + l] = v2.s3;
+             } else {
++                if (loadr_a == 0) offset_a[loadc_a + l] = 0.0f;
+                 buf_a[(loadr_a * 4 +  0) * BM + loadc_a + l] = 0.0f;
+                 buf_a[(loadr_a * 4 +  1) * BM + loadc_a + l] = 0.0f;
+                 buf_a[(loadr_a * 4 +  2) * BM + loadc_a + l] = 0.0f;
+                 buf_a[(loadr_a * 4 +  3) * BM + loadc_a + l] = 0.0f;
+@@ -110,25 +110,37 @@
+                 buf_a[(loadr_a * 4 + 19) * BM + loadc_a + l] = 0.0f;
+             }
+         }
+
+-        for (int l = 0; l < BN; l += loadstride_b) {
+-            if (ic*BN + loadc_b + l < ne11) {
+-                int idx = pos_b + (loadc_b + l) * stride_b / LOAD_VEC_B + loadr_b;
+-                buf_b[(loadr_b * LOAD_VEC_B + 0) * BN + loadc_b + l] = src1[idx].s0;
+-                buf_b[(loadr_b * LOAD_VEC_B + 1) * BN + loadc_b + l] = src1[idx].s1;
+-                buf_b[(loadr_b * LOAD_VEC_B + 2) * BN + loadc_b + l] = src1[idx].s2;
+-                buf_b[(loadr_b * LOAD_VEC_B + 3) * BN + loadc_b + l] = src1[idx].s3;
+-            } else {
+-                buf_b[(loadr_b * LOAD_VEC_B + 0) * BN + loadc_b + l] = 0.0f;
+-                buf_b[(loadr_b * LOAD_VEC_B + 1) * BN + loadc_b + l] = 0.0f;
+-                buf_b[(loadr_b * LOAD_VEC_B + 2) * BN + loadc_b + l] = 0.0f;
+-                buf_b[(loadr_b * LOAD_VEC_B + 3) * BN + loadc_b + l] = 0.0f;
++        // Q8_1 stores the activation scale and scaled block sum rounded independently to half.
++        if (tid < BN) {
++            float4 x[8];
++            float4 peak = 0.0f;
++            for (int j = 0; j < 8; ++j) {
++                x[j] = ic*BN + tid < ne11 ? src1[pos_b + tid*stride_b/4 + j] : (float4)0.0f;
++                peak = fmax(peak, fabs(x[j]));
+             }
++            float d = fmax(fmax(peak.x, peak.y), fmax(peak.z, peak.w))/127.0f;
++            float inv = d > 0.0f ? 1.0f/d : 0.0f;
++            float4 total = 0.0f;
++            float scale = convert_float(convert_half_rte(d));
++            for (int j = 0; j < 8; ++j) {
++                float4 q = rint(x[j]*inv);
++                total += q;
++                for (int r = 0; r < 4; ++r) {
++                    buf_b[(4*j + r)*BN + tid] = q[r]*scale;
++                }
++            }
++            sum_b[tid] = convert_float(convert_half_rte(d*(total.x + total.y + total.z + total.w)));
+         }
+
+         barrier(CLK_LOCAL_MEM_FENCE);
+
++        for (int cc = 0; cc < TN; cc++) {
++            for (int cr = 0; cr < TM; cr++) {
++                sums[cc*TM + cr] += offset_a[th_r*TM + cr] * sum_b[th_c*TN + cc];
++            }
++        }
+         pos_a += BK / LOAD_VEC_A;
+         pos_b += BK / LOAD_VEC_B;
+
+         for (int i = 0; i < BK; i++) {

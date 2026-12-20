@@ -1,0 +1,4 @@
+devices,n_gpu_layers,no_op_offload,n_prompt,n_batch,n_ubatch,n_threads,flash_attn,avg_ts,samples_ts,build_commit,test_time
+GPUOpenCL,99,1,2048,2048,2048,12,1,746.161753,"[748.75, 746.727, 743.008]",5ceda6d,2026-12-20T00:41:40Z
+GPUOpenCL,3,1,2048,2048,2048,12,1,1302.04264,"[1312.01, 1291.66, 1302.46]",5ceda6d,2026-12-20T00:41:53Z
+none,0,1,2048,2048,2048,12,1,1384.012287,"[1431.91, 1390.97, 1329.16]",5ceda6d,2026-12-20T00:42:13Z
