@@ -121,3 +121,7 @@ compatibility and `systemctl --user status x2-opencl-compat.service` for executi
 A completed report can record rejection. Check its SHA before relying on an older report after
 a failed run. This job has no publishing or PR actions. Use `./install-upstream-timer.sh --remove`
 to disable and remove the units.
+
+## Cross-project timings
+
+[Combined timing tables](results/x2/combined.md) include the independent HexEngine run alongside the historical backend measurements. The methods, token counts and generation depths differ, so the tables group compatible settings. Regenerate from the [companion CSV](https://github.com/JLuethe/snapdragon-x2-hexengine-lab/blob/f69f0f5/results/timing.csv) with `python3 combined.py ../snapdragon-x2-hexengine-lab/results/timing.csv`. The script checks comparability, excludes failed or unscored candidates from winning, and renders twice to verify stable output.
