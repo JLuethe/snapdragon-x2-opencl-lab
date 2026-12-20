@@ -10,7 +10,9 @@ Can the Zenbook A16's Adreno X2-90 beat Oryon for local LLMs under native Linux?
 
 [Weight layout and synchronization](LAYOUT.md) · [Qwen3-VL, Qwen4 and Cascade samples](results/layout/bench.csv)
 
-## Project status · December 19, 2026
+## Project status · December 20, 2026
+
+[Overnight results](OVERNIGHT.md) · The two CPU sweeps stopped early. Neither completed the reverse pass. [Stock llama.cpp at 3b72f5d](results/overnight/upstream.txt) built successfully but rejected the X2-90 during device registration.
 
 These results come from one Zenbook A16 running native Linux. “Fixed locally” means the fix works in the lab configuration. Stock llama.cpp still needs changes for this GPU.
 

@@ -1,5 +1,13 @@
 # X2 OpenCL work plan
 
+## Overnight follow-up
+
+The [December 20 report](OVERNIGHT.md) records two interrupted CPU sweeps.
+Keep their data separate. Before repeating the 16K benchmark, isolate the
+18-thread case under the CPU quota. The runner now distinguishes timeouts,
+power loss and thermal stops.
+Complete matched passes before ranking builds or changing thread defaults.
+
 ## Weight layout and attention
 
 The [layout and attention study](LAYOUT.md) measured two alternative Q4

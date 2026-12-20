@@ -1,0 +1,11 @@
+revision=3b72f5d9390999bf31b2484505f71a2c08d704c5
+build=pass
+argsort=compile-error
+mul_mm_q4_k_f32_l4_lm=compile-error
+registration=rejected
+ops=skipped
+ggml_opencl: device does not support subgroups (cl_khr_subgroups or cl_intel_subgroups) (note that subgroups is an optional feature in OpenCL 3.0)
+ggml_opencl: drop unsupported device 'Adreno (TM) X2-90'.
+input.cl:46:10: error: incompatible pointer types assigning to '__global float *__private' from '__global char *'
+input.cl:47:10: error: incompatible pointer types assigning to '__global int *__private' from '__global float *'
+input.cl:103:24: error: initializing '__private char *__private' with an expression of type '__global uchar *' (aka '__global unsigned char *') changes address space of pointer
