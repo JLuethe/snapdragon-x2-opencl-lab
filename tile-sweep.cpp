@@ -54,7 +54,11 @@ int main(int argc, char **argv) {
     auto a = upload(q), b = upload(scale), d = upload(input), e = upload(out);
     const config base{64, 64, 4, 4, 0, 0};
     std::vector<config> trials;
-    if (argc == 7) {
+    if (argc == 2 && std::string(argv[1]) == "nibbles") {
+        for (int r = 0; r < 3; ++r)
+            for (int vec : {1,2,3,4,4,3,2,1})
+                trials.push_back({32,32,2,4,0,vec});
+    } else if (argc == 7) {
         config best{atoi(argv[1]), atoi(argv[2]), atoi(argv[3]), atoi(argv[4]), atoi(argv[5]), atoi(argv[6])};
         for (int i = 0; i < 3; ++i)
             trials.insert(trials.end(), {base, best, best, base});

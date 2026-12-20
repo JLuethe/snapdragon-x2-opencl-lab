@@ -16,7 +16,7 @@ case "$mode" in
     q4vec) stage=9 ;;
     q4exact) stage=10 ;;
     q4idle) stage=11 ;;
-    q4layout|q4mixed) stage=12 ;;
+    q4layout|q4mixed|q4attn|q4share|q4stream) stage=12 ;;
     tile128|q8match|q8both|q8sum|half-a|half-b) stage=0 ;;
     *) exit 2 ;;
 esac
@@ -66,6 +66,10 @@ elif (( stage >= 1 )); then
     if (( stage >= 10 )); then python3 install-affine.py "$glu"; fi
     if [[ $mode == q4layout ]]; then python3 install-layout.py "$glu"; fi
     if [[ $mode == q4mixed ]]; then python3 install-mixed.py "$kernel"; fi
+    if [[ $mode == q4stream ]]; then python3 install-attention.py "$glu" --stream; fi
+    if [[ $mode == q4attn || $mode == q4share ]]; then python3 install-attention.py "$glu"; fi
+    if [[ $mode == q4share ]]; then python3 install-share.py "$glu"; fi
+    if [[ $mode == q4stream ]]; then python3 install-share.py "$glu" --views; fi
     if (( stage >= 11 )); then python3 install-idle.py "$glu"; fi
 elif [[ $mode == q8match || $mode == q8both || $mode == q8sum ]]; then
     git apply --directory="$tree" patches/q8match.patch

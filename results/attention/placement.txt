@@ -1,0 +1,20 @@
+q4attn-17-count-gpu
+load_tensors: offloaded 17/17 layers to GPU
+load_tensors:       OpenCL model buffer size =   729.80 MiB
+llama_kv_cache:     OpenCL KV buffer size =   128.00 MiB
+lab angles initialized
+q4share-17-count-gpu
+load_tensors: offloaded 17/17 layers to GPU
+load_tensors:       OpenCL model buffer size =   729.80 MiB
+llama_kv_cache:     OpenCL KV buffer size =   128.00 MiB
+lab angles initialized
+q4stream-17-count-gpu
+load_tensors: offloaded 17/17 layers to GPU
+load_tensors:       OpenCL model buffer size =   729.80 MiB
+llama_kv_cache:     OpenCL KV buffer size =   128.00 MiB
+lab angles initialized
+long
+load_tensors: offloaded 17/17 layers to GPU
+load_tensors:       OpenCL model buffer size =   729.80 MiB
+llama_kv_cache:     OpenCL KV buffer size =   264.00 MiB
+lab angles initialized

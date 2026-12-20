@@ -1,0 +1,4 @@
+ggml_opencl: clWaitForEvents(1, &evt) error -14 at ggml-opencl.cpp:1049
+msm_dpu ae01000.display-controller: [drm:hangcheck_handler [msm]] *ERROR* 44070041: hangcheck detected gpu lockup rb 2!
+msm_dpu ae01000.display-controller: [drm:recover_worker [msm]] *ERROR* 44070041: hangcheck recover!
+msm_dpu ae01000.display-controller: [drm:recover_worker [msm]] *ERROR* 44070041: offending task: rusticl queue w

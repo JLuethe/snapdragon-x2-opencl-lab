@@ -6,7 +6,9 @@ Can the Zenbook A16's Adreno X2-90 beat Oryon for local LLMs under native Linux?
 
 [Four-backend leaderboard and operation traces](X2-RESULTS.md) · [Interactive HTML](results/x2/leaderboard.html) · [Raw samples](results/x2/league.csv)
 
-[Weight layout and GPU attention](LAYOUT.md) · The latest hybrid skips 52 of 85 explicit waits per 2K prompt. GPU-resident attention still changes answers. [Benchmark samples](results/layout/bench.csv) include Qwen3-VL, Qwen4 and Cascade.
+[GPU attention accuracy study](ATTENTION.md) · All 279 replayed operations matched the CPU. With GPU attention and KV storage, the new prefill path passed 27/27 checks on three 2K prompts. One 8K history also passed 9/9 after [two watchdog recoveries and a dispatch change](ATTENTION.md#long-context-dispatch). CPU attention remains faster.
+
+[Weight layout and synchronization](LAYOUT.md) · [Qwen3-VL, Qwen4 and Cascade samples](results/layout/bench.csv)
 
 ## Project status · December 19, 2026
 
@@ -19,7 +21,8 @@ These results come from one Zenbook A16 running native Linux. “Fixed locally�
 | Kernel compilation | ✅ Fixed locally | Fixed the [Q4_K address space](results/followup/compiler.txt) and two [argsort pointer casts](results/study/argsort-compiler.txt) that Rusticl rejected. |
 | CPU performance | ✅ Fixed locally | Avoiding a scalar [flash-attention path](ISOLATION.md#cpu-flash-attention) cut time to first text on the same 16K document from 284.1 to 42.7 seconds. All [3,160 checks](results/isolation/cpu-fa.csv) passed. |
 | GPU performance | 🟢 700 target reached | [731.5 tokens/s](X2-RESULTS.md) on pp2048 using tile128 and a 2,048-token microbatch. The CPU averaged 1,406.5. |
-| GPU accuracy | 🟡 Hybrid validated on 12 histories | [15- and 17-layer hybrids](GEMM.md#what-changed-at-17-layers) each passed 108 logit checks with zero measured error and matched 12 responses through 8K. Attention and generation still run on CPU. |
+| GPU accuracy | 🟡 Hybrid validated on 12 histories | [15- and 17-layer hybrids](GEMM.md#what-changed-at-17-layers) each passed 108 logit checks with zero measured error and matched 12 responses through 8K. Those runs used CPU attention and generation. |
+| GPU-resident attention | 🟡 Experimental | [Corrected RoPE and flash attention](ATTENTION.md) reproduced all three 2K responses with CPU generation. |
 | Matrix multiplication | 🟢 Corrected on tested inputs | [All 279 replayed operations matched](GEMM.md). Four-layer prefill rose from 597 to 710 tokens/s. The CPU averaged 1,389 in this comparison. |
 | GPU normalization | 🟢 Fixed on tested prompts | [Compensated RMS normalization](NORM.md#numerical-isolation) restored the document response at four layers and reduced event waits from 43 to 22 per 2K prompt. |
 | Hexagon precision | 🟡 Mixed results | FP16 matrix operations with CPU attention passed [32 short checks](results/isolation/htp20.csv). The [16K handoff missed one tolerance, while 32K passed both](SPRINT.md#hexagon-at-16k-and-32k). |

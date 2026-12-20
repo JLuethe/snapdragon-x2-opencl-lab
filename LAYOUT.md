@@ -1,5 +1,7 @@
 # X2 weight layout, synchronization and attention
 
+The [follow-up study](ATTENTION.md) corrected the two sources of GPU drift identified here.
+
 **Keep the original weight layout and CPU attention.** The useful change in this
 round was skipping redundant OpenCL waits. On Llama 3.2 1B Q4_0, the count fell
 from 85 to 33 per 2,048-token prompt with unchanged logits on the three histories.

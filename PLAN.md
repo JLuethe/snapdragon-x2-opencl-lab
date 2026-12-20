@@ -7,12 +7,15 @@ paths, verified Adreno integer dot instructions, reduced redundant waits,
 tested three more architectures and compared all four CPU/GPU placements
 of rotary embeddings and attention. Keep the CPU route for both stages.
 
-1. Compare GPU rotary frequencies, sine and cosine separately against the
-   CPU at the first divergent query. Replay at longer positions before
-   changing any math flags.
-2. With CPU-rotated inputs, compare attention scores, softmax and value
-   accumulation separately. Require both 27/27 checks and matching responses
-   before expanding to the full 8K suite.
+The [GPU attention follow-up](ATTENTION.md) resolved the observed rotary
+and attention differences on the three original prompts. All 279 replayed
+nodes matched. Reusing packed activations reduced the number of packing
+launches from 112 to 81 per 2K prompt. Keep CPU attention for speed.
+
+1. Share keys and values across the four query heads in each KV group.
+   Preserve the measured FMA order and rerun the arithmetic controls.
+2. Expand GPU attention validation to the full API, benchmark and graph
+   histories at 2K, 4K and 8K before changing routing.
 3. Reproduce the Qwen3-VL text change with per-token logit margins.
    Repeat Qwen4 prompt tests in alternating order before inferring a speedup.
 

@@ -32,7 +32,26 @@ b = src.index("        size_t base = (((size_t)batch",a)
 c = src.index("        barrier",b)
 weight = src[a:b].replace("64", "BM")
 j = weight.index("        for (int j=tid/BM")
-weight = weight[:j] + """#if VEC
+# VEC=3 distributes each block over four lanes. VEC=4 also pads local storage.
+weight = weight[:j] + """#if VEC == 3 || VEC == 4
+        for (int j=tid/BM; j<4; j+=WG/BM) {
+            uint v = row+m < ne01 ? as_uint(vload4(block*4+j, weights)) : 0;
+            a[j][m] = as_char4(((v & 0x0f0f0f0fu) + 0x78787878u) ^ 0x80808080u);
+            a[j+4][m] = as_char4((((v >> 4) & 0x0f0f0f0fu) + 0x78787878u) ^ 0x80808080u);
+        }
+#elif VEC == 2
+        // Bias four unsigned nibbles at once. Each byte stays in [120,135],
+        // so no carry can cross a byte boundary. Toggle the sign bit last.
+        if (tid < BM) {
+            uint4 v = row+m < ne01 ? as_uint4(vload16(block, weights)) : (uint4)0;
+            uint4 lo = ((v & 0x0f0f0f0fu) + 0x78787878u) ^ 0x80808080u;
+            uint4 hi = (((v >> 4) & 0x0f0f0f0fu) + 0x78787878u) ^ 0x80808080u;
+            for (int j=0; j<4; ++j) {
+                a[j][m] = as_char4(lo[j]);
+                a[j+4][m] = as_char4(hi[j]);
+            }
+        }
+#elif VEC
         if (tid < BM) {
             uchar16 v = row+m < ne01 ? vload16(block, weights) : (uchar16)0;
             for (int j = 0; j < 4; ++j) {
@@ -45,6 +64,7 @@ weight = weight[:j] + """#if VEC
 """ + weight[j:] + "#endif\n"
 act = src[b:c].replace("64", "BN").replace("col+m", "col+u").replace("[m]", "[u]")
 src = src[:a] + weight + "        const int u = tid%BN;\n" + act + src[c:]
+src = src.replace("a[8][BM], b[8][BN]", "a[8][BM+(VEC==4)], b[8][BN+(VEC==4)]")
 if len(sys.argv) > 2:
     bm, bn, tm, tn, strip, vec = map(int, sys.argv[2:])
     wg = bm*bn//(tm*tn)
