@@ -3,6 +3,7 @@ import hashlib
 import json
 import os
 from pathlib import Path
+import shutil
 import statistics
 import subprocess
 import sys
@@ -24,7 +25,12 @@ sensors = [p.parent/"temp" for p in Path("/sys/class/thermal").glob("thermal_zon
 
 
 def temp():
-    return max(int(p.read_text()) for p in sensors)/1000
+    if shutil.disk_usage(out).free <= 20 * 1024**3:
+        raise RuntimeError("20 GiB disk reserve reached")
+    values = [int(p.read_text()) for p in sensors]
+    if not values or min(values) <= 0:
+        raise RuntimeError("invalid CPU temperature telemetry")
+    return max(values)/1000
 
 
 def powered():
@@ -90,13 +96,13 @@ def run(model):
                 try:
                     while proc.poll() is None:
                         peak = max(peak, temp())
-                        if peak >= 95:
+                        if peak >= 80:
                             raise RuntimeError(f"temperature limit at {peak} C for {job}")
                         if not powered():
                             raise RuntimeError(f"external power lost for {job}")
                         if time.monotonic()-start > 600:
                             raise RuntimeError(f"600 second timeout for {job} at peak {peak} C")
-                        time.sleep(1)
+                        time.sleep(0.2)
                 finally:
                     if proc.poll() is None:
                         proc.kill()

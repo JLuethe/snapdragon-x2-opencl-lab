@@ -1,0 +1,35 @@
+{
+  "original": {
+    "saved": 13,
+    "missing": 69,
+    "duplicate_ids": [],
+    "pairs": 0,
+    "last_saved": "2026-12-20T07:31:22+00:00",
+    "interrupted_id": 13,
+    "interrupted_start": "2026-12-20T07:31:27+00:00",
+    "report_time": "2026-12-20T07:31:30+00:00",
+    "rows_at_or_above_80": 10,
+    "max_measured_three_prompt_seconds": {
+      "512": 1.48,
+      "2048": 8.19
+    }
+  },
+  "quota": {
+    "saved": 35,
+    "missing": 47,
+    "duplicate_ids": [],
+    "pairs": 0,
+    "last_saved": "2026-12-20T08:40:11+00:00",
+    "interrupted_id": 35,
+    "interrupted_start": "2026-12-20T08:40:36+00:00",
+    "report_time": "2026-12-20T08:50:36+00:00",
+    "rows_at_or_above_80": 11,
+    "max_measured_three_prompt_seconds": {
+      "512": 6.37,
+      "2048": 46.2,
+      "4096": 124.68,
+      "8192": 186.45,
+      "16384": 388.48
+    }
+  }
+}

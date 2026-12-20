@@ -100,3 +100,13 @@ The x2-night-cascade service waits for both CPU passes to finish, then
 checks the two saved V1 reference files against their manifest. It skips
 the disk-intensive step if the CPU sweep stops early. No conversion or
 new accelerator launches are part of these stretch jobs.
+
+## Recovery audit and proposed shorter sweep
+
+The [reconstructed schedule](results/overnight/recovery.csv) has zero duplicate IDs and zero matched forward/reverse pairs in either sweep. There are 69 missing runs in the original sweep and 47 under the quota. The [timestamps](results/overnight/recovery.json) come from the original local checkpoint files, the incomplete output and the final report. The quota report was written 600 seconds after the incomplete file opened. That supports the timeout explanation.
+
+The [original](results/overnight/original.svg) and [quota](results/overnight/quota.svg) plots show sensor peaks and prompt speed against elapsed minutes. Multiple settings change together, so neither trace isolates throttling. Ten original and eleven quota samples reached at least 80°C. These historical runs predate the lower cutoff.
+
+The longest observed sums for three timed prompt passes under quota were 6.37, 46.20, 124.68, 186.45 and 388.48 seconds for 512 through 16384 tokens. These are lower bounds for planning wall time. They exclude startup, warm-up, generation and cooling. No estimate is available for the interrupted 18-thread configuration. For 512 and 2048 only, budget 120 and 240 seconds per job and stop on timeout. The [proposed order](results/overnight/paired-order.json) pairs six and eight threads at each length before moving on. It is a schedule, with no new measurements.
+
+Run `python3 recover_sweeps.py` from this directory with the original .lab/night and .lab/night-original files to recreate the audit.
