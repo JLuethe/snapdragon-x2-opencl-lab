@@ -8,7 +8,15 @@ tmp=$(mktemp -d .lab/trace-XXXXXX)
 trap 'rm -rf "$tmp"' EXIT
 opts=()
 cores=6-17
-if [[ -n ${LAB_SIX_THREADS:-} ]]; then cores=0-5; fi
+if [[ -n ${LAB_ALL_CORES:-} ]]; then
+    [[ -z ${LAB_SIX_THREADS:-} ]] || exit 2
+    cores=0-17
+elif [[ -n ${LAB_SIX_THREADS:-} ]]; then
+    cores=0-5
+else
+    unset LAB_SIX_THREADS
+fi
+if [[ -z ${LAB_ALL_CORES:-} ]]; then unset LAB_ALL_CORES; fi
 if [[ -n ${LAB_CPU_NORM_ATTN:-} ]]; then
     case ${LAB_ROUTE:-control} in
         control) export GGML_OPENCL_OPFILTER="RMS_NORM|ROPE|FLASH_ATTN_EXT|SWIGLU|SILU|GLU" ;;
@@ -28,7 +36,7 @@ htp)
     opts=(env LAB_LONG=1 GGML_HEXAGON_MM_SELECT=2 GGML_HEXAGON_FA_SELECT=0
         LD_LIBRARY_PATH="$lib:$root/fastrpc-src/src/.libs" ADSP_LIBRARY_PATH="$lib" LAB_BACKEND_DIR="$lib")
     ;;
-guard|tile128|q4cpu|q4fast|q4gate|q8match|q8both|q8sum|half-a|half-b|tile48)
+guard|tile128|q4cpu|q4fast|q4gate|q4norm|q4pack|q8match|q8both|q8sum|half-a|half-b|tile48)
     includes=(-I.lab/stock/include -I.lab/stock/ggml/include)
     lib="$PWD/.lab/host/bin"
     dev=GPUOpenCL

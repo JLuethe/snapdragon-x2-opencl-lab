@@ -22,7 +22,8 @@ extern "C" void quantize_row_q8_0(const float *, void *, int64_t);
 extern "C" void quantize_row_q8_1(const float *, void *, int64_t);
 
 int main() {
-    const bool fast = std::getenv("LAB_PACKED") != nullptr;
+    const bool prepack = std::getenv("LAB_PREPACK") != nullptr;
+    const bool fast = prepack || std::getenv("LAB_PACKED") != nullptr;
     cl_platform_id platform;
     cl_device_id device;
     OK(clGetPlatformIDs(1, &platform, nullptr));
@@ -32,17 +33,19 @@ int main() {
     OK(err);
     auto queue = clCreateCommandQueueWithProperties(ctx, device, nullptr, &err);
     OK(err);
-    std::ifstream f("q4-cpu.cl");
-    std::string source{std::istreambuf_iterator<char>(f), {}};
-    const char *src = source.c_str();
     std::mt19937 rng(123);
     std::uniform_real_distribution<float> random(-1, 1);
     puts("type,m,n,k,outputs,changed,nmse,max_abs");
     for (int affine : {0, 1}) {
+        std::ifstream f(prepack ? ".lab/q4pack-src/ggml/src/ggml-opencl/kernels/mul_mm_q4_" +
+                                   std::to_string(affine) + "_f32_l4_lm.cl" : "q4-cpu.cl");
+        if (!f) return 2;
+        std::string source{std::istreambuf_iterator<char>(f), {}};
+        const char *src = source.c_str();
         auto program = clCreateProgramWithSource(ctx, 1, &src, nullptr, &err);
         OK(err);
         std::string flags = "-cl-std=CL3.0 -DQ4_AFFINE=" + std::to_string(affine);
-        if (fast) flags += " -DTM=4 -DTN=4 -DPACKED";
+        if (fast && !prepack) flags += " -DTM=4 -DTN=4 -DPACKED";
         if (clBuildProgram(program, 1, &device, flags.c_str(), nullptr, nullptr)) {
             char log[8192] = {};
             clGetProgramBuildInfo(program, device, CL_PROGRAM_BUILD_LOG, sizeof log, log, nullptr);
@@ -82,8 +85,24 @@ int main() {
             add(b);
             if (affine)
                 add(c);
-            add(d);
-            add(cl_ulong(16));
+            cl_mem packed = nullptr;
+            if (prepack) {
+                const size_t count = n * blocks;
+                packed = clCreateBuffer(ctx, CL_MEM_READ_WRITE, count * 36, nullptr, &err);
+                OK(err);
+                auto pack = clCreateKernel(program, "lab_pack", &err);
+                OK(err);
+                cl_ulong offset = 16;
+                OK(clSetKernelArg(pack, 0, sizeof(d), &d));
+                OK(clSetKernelArg(pack, 1, sizeof(offset), &offset));
+                OK(clSetKernelArg(pack, 2, sizeof(packed), &packed));
+                OK(clSetKernelArg(pack, 3, sizeof(n), &n));
+                OK(clSetKernelArg(pack, 4, sizeof(blocks), &blocks));
+                OK(clEnqueueNDRangeKernel(queue, pack, 1, nullptr, &count, nullptr, 0, nullptr, nullptr));
+                OK(clReleaseKernel(pack));
+            }
+            add(prepack ? packed : d);
+            add(cl_ulong(prepack ? 0 : 16));
             add(e);
             add(cl_ulong(16));
             for (int arg : {k, m, 1, n, 1, k, k, m, m * k, n * k, n * m, 1, 1})
@@ -132,6 +151,7 @@ int main() {
             printf("q4_%d,%d,%d,%d,%d,%d,%.9g,%.9g\n", affine, m, n, k, n * m, changed, diff / norm, peak);
             if (changed || !(diff / norm < 1e-9))
                 return 4;
+            if (packed) OK(clReleaseMemObject(packed));
             for (auto mem : {a, b, c, d, e})
                 OK(clReleaseMemObject(mem));
         }

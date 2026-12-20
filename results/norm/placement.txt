@@ -1,0 +1,53 @@
+replay
+load_tensors: offloaded 15/17 layers to GPU
+load_tensors:       OpenCL model buffer size =   662.51 MiB
+ggml_opencl: opfilter regex = "ROPE|FLASH_ATTN_EXT"
+sched_reserve: graph: nodes = 505, splits = 58, input objects = 4, input tensors = 9
+pack-replay
+load_tensors: offloaded 15/17 layers to GPU
+load_tensors:       OpenCL model buffer size =   662.51 MiB
+ggml_opencl: opfilter regex = "ROPE|FLASH_ATTN_EXT"
+sched_reserve: graph: nodes = 505, splits = 58, input objects = 4, input tensors = 9
+q4gate-15-extra-mm-count-gate
+load_tensors: offloaded 15/17 layers to GPU
+load_tensors:       OpenCL model buffer size =   662.51 MiB
+ggml_opencl: opfilter regex = "RMS_NORM|ROPE|FLASH_ATTN_EXT"
+sched_reserve: graph: nodes = 505, splits = 116, input objects = 4, input tensors = 9
+q4gate-15-mm-count-gate
+load_tensors: offloaded 15/17 layers to GPU
+load_tensors:       OpenCL model buffer size =   662.51 MiB
+ggml_opencl: opfilter regex = "RMS_NORM|ROPE|FLASH_ATTN_EXT"
+sched_reserve: graph: nodes = 505, splits = 116, input objects = 4, input tensors = 9
+q4norm-4-mm-count-gate-norm
+load_tensors: offloaded 4/17 layers to GPU
+load_tensors:       OpenCL model buffer size =   303.43 MiB
+ggml_opencl: opfilter regex = "ROPE|FLASH_ATTN_EXT"
+sched_reserve: graph: nodes = 505, splits = 14, input objects = 4, input tensors = 9
+q4pack-4-mm-count-gate-norm
+load_tensors: offloaded 4/17 layers to GPU
+load_tensors:       OpenCL model buffer size =   303.43 MiB
+ggml_opencl: opfilter regex = "ROPE|FLASH_ATTN_EXT"
+sched_reserve: graph: nodes = 505, splits = 14, input objects = 4, input tensors = 9
+q4pack-15-mm-count-gate-norm
+load_tensors: offloaded 15/17 layers to GPU
+load_tensors:       OpenCL model buffer size =   662.51 MiB
+ggml_opencl: opfilter regex = "ROPE|FLASH_ATTN_EXT"
+sched_reserve: graph: nodes = 505, splits = 58, input objects = 4, input tensors = 9
+q4pack-15-extra-mm-count-gate-norm
+load_tensors: offloaded 15/17 layers to GPU
+load_tensors:       OpenCL model buffer size =   662.51 MiB
+ggml_opencl: opfilter regex = "ROPE|FLASH_ATTN_EXT"
+sched_reserve: graph: nodes = 505, splits = 58, input objects = 4, input tensors = 9
+q4pack-2-mm-count-gate-norm
+load_tensors: offloaded 2/17 layers to GPU
+load_tensors:       OpenCL model buffer size =   238.14 MiB
+ggml_opencl: opfilter regex = "ROPE|FLASH_ATTN_EXT"
+q4pack-2-mm-count-gate-norm-all
+load_tensors: offloaded 2/17 layers to GPU
+load_tensors:       OpenCL model buffer size =   238.14 MiB
+ggml_opencl: opfilter regex = "ROPE|FLASH_ATTN_EXT"
+api
+load_tensors: offloaded 4/17 layers to GPU
+load_tensors:       OpenCL model buffer size =   303.43 MiB
+ggml_opencl: opfilter regex = "ROPE|FLASH_ATTN_EXT"
+sched_reserve: graph: nodes = 505, splits = 14, input objects = 4, input tensors = 9

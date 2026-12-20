@@ -4,10 +4,21 @@
 
 [Layer replay and offloading](SCALING.md) found a preferred-token change with the earlier
 three-layer workaround at 8K. The new q4cpu hybrid cleared 108 checks with four layers.
-The [follow-up](OFFLOAD.md) extends 15 layers to 108 checks through 8K. The tuned
-four-layer GPU gate reduced transfer volume by 55.1%. Keep CPU normalization after
-a token change at step 102 with GPU normalization. Validate the tuned gate at
-15 layers and on more independent prompts before promoting it. Keep the numerical and top-token requirements separate.
+The [follow-up](OFFLOAD.md) extends 15 layers to 108 checks through 8K.
+[GPU SwiGLU at 15 layers](NORM.md) now passes the same checks and matches all
+12 independent CPU responses. Compensated GPU normalization resolves the
+four-layer document mismatch at token 102. Combined with activation packing
+it cuts 15-layer waits from 164 to 77 per 2K prompt.
+
+The combined q4pack profile also passed 108 checks and matched 12 independent
+responses through 8K. The tuned CPU remains faster.
+
+1. Isolate the last three single-token Q4 projections and the Q6_K output
+   projection. These four operations still differ in identical-input replay.
+2. Profile the activation packing pass and reuse scratch storage on the in-order
+   queue. Compare repeated timings against q4norm at the same depth.
+3. Keep the tuned CPU as the speed baseline and report CPU-heavy placements
+   separately from GPU-heavy runs.
 
 ## Previous measurements
 

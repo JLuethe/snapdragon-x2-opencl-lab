@@ -1,0 +1,5 @@
+fused,threads,eps,rows,elements,changed_rows,changed_elements,max_abs,nmse
+0,64,1e-05,4096,8388608,0,0,0,0
+0,64,1e-06,4096,8388608,0,0,0,0
+1,256,1e-05,4096,8388608,0,0,0,0
+1,256,1e-06,4096,8388608,0,0,0,0

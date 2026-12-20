@@ -45,7 +45,8 @@ struct run {
         if (std::getenv("LAB_EXTENDED") || std::getenv("LAB_API8K")) c.n_ctx = 8448;
         c.n_batch = 2048;
         if (std::getenv("LAB_FULL_BATCH")) c.n_ubatch = 2048;
-        c.n_threads = c.n_threads_batch = std::getenv("LAB_SIX_THREADS") ? 6 : 12;
+        c.n_threads = std::getenv("LAB_SIX_THREADS") ? 6 : 12;
+        c.n_threads_batch = std::getenv("LAB_ALL_CORES") ? 18 : c.n_threads;
         c.offload_kqv = c.op_offload = dev != nullptr;
         if (std::getenv("LAB_CPU_NORM_ATTN")) c.offload_kqv = false;
         if (dev && layers && std::getenv("LAB_TRACE_HANDOFF") && std::getenv("LAB_STATIC_SPLIT")) {

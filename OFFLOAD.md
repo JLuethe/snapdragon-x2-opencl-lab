@@ -9,9 +9,12 @@ model buffers. See the [original 27 checks](results/scaling/q4cpu-15-mm.csv) and
 [placement records](results/offload/placement.txt). This is a hybrid result, and independent
 generation was evaluated separately with four offloaded layers.
 
+The [next experiment](NORM.md) validates the tuned gate at 15 layers and revisits
+the token 102 discrepancy with compensated GPU normalization.
+
 ## Which operations to offload
 
-For the four-layer hybrid, use **q4gate with the gate policy** for further experiments.
+The four-layer control for the next experiment is **q4gate with the gate policy**.
 This keeps RMS normalization, rotary embeddings, attention and KV storage on CPU.
 It moves SwiGLU to the GPU alongside the revised integer matrix products. Use
 `LAB_COUNT=1 LAB_GENERATE=1 LAB_CPU_NORM_ATTN=1 LAB_ROUTE=gate ./accuracy-check.sh "$MODEL" q4gate 4`
