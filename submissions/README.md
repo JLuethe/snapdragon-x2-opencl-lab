@@ -53,3 +53,14 @@ run_opencl_comparison -o MUL_MAT -p 'type_a=(q1_0|q4_0|q4_1|q5_0|q5_1|mxfp4|q8_0
 The [nine-format selection](workgroups/formats.csv) overlaps the Q4_0 suite. Count each run separately. The MoE CSV files omit diagnostic prefixes, with one [original failure](moe/example.txt) retained. All 60 failures had fewer tokens than experts.
 
 [Model trace excerpts](models.txt) cover Llama 3.2 1B Instruct Q4_0 with 17/17 layers offloaded and Nemotron Cascade 3 speed-q40 with one and two layers offloaded. The latter moved both final expert operations to OpenCL only with two layers. Run `./rusticl env GGML_SCHED_DEBUG=2 "$build/bin/llama-simple" -m "$model" -ngl "$layers" -n 8 'The capital of France is'` with layers set to 99 for Llama and 1 then 2 for Cascade.
+
+## December 21 compatibility check
+
+Tested the six affected files from [58b4833a](https://github.com/ggml-org/llama.cpp/commit/58b4833a34600790b5daa4ef51e6c165b496bd41). A full shallow fetch timed out. Each submission and both portable patches applied separately, as did the Q4_K address-space fix.
+
+- Rusticl reproduced [both argsort errors and created the corrected kernel](../results/head-argsort.txt). Peak 43.6°C. This was compilation only.
+- The extracted MoE expression passed 10,240 positive token/expert combinations. The actual conversion helper passed a mock enqueue, wait and release at each block count from 1 through 1,024 with nine call sites. These source-level checks supplement the existing device results.
+- On the X2-90 the patched [Q4_0](../results/head-q4.csv) and [Q8_0](../results/head-q8.csv) kernels each matched 9,648 scalar outputs, including partial subgroups. Peaks 37.0°C and 43.2°C. A new upstream Q8 tail clamp was retained outside the fallback. Only one physical subgroup width was measured. The 280 additional simulated dispatches in test_subgroup.py exercise widths 8 to 128 with exact integer arithmetic.
+- #35252 remains open awaiting another review. Preserve the single-PR submission sequence and recheck current source after merge.
+
+Use the guarded isolated runner from the lab root for each command. Pass submissions/recheck.sh an empty case folder and the full revision above. Use the resulting compiler with before.cl, after.cl and --argsort under ./rusticl. Run submissions/check-dispatch.py with the source case folder and a fresh case directory. For the device tests run the existing portable-mv and portable-q8/check binaries under Rusticl from that second directory so they read the new .lab kernels. The checks use an existing set of compiled local test harnesses and do not build a new full backend.
