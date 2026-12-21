@@ -1,0 +1,13 @@
+shader,format,type_id,accumulator,add16,add32,fma16,fma32,mixed_dot32,rounded_to_half
+matmul_quant_f32,Q4_K,12,float,0,0,0,8,0,0
+matmul_quant_f32,Q5_0,6,float,0,0,0,4,0,0
+matmul_quant_f32,Q8_0,8,float,0,0,0,4,0,0
+matmul_quant_f32_dot2,Q4_K,12,float,0,0,0,4,2,0
+matmul_quant_f32_dot2,Q5_0,6,float,0,0,0,0,2,0
+matmul_quant_f32_dot2,Q8_0,8,float,0,0,0,0,2,0
+matmul_quant_f32_dot2_f16acc,Q4_K,12,float16_t,0,0,0,4,2,2
+matmul_quant_f32_dot2_f16acc,Q5_0,6,float16_t,0,0,0,0,2,2
+matmul_quant_f32_dot2_f16acc,Q8_0,8,float16_t,0,0,0,0,2,2
+matmul_quant_f32_f16acc,Q4_K,12,float16_t,0,0,2,4,0,0
+matmul_quant_f32_f16acc,Q5_0,6,float16_t,0,0,2,0,0,0
+matmul_quant_f32_f16acc,Q8_0,8,float16_t,0,0,2,0,0,0

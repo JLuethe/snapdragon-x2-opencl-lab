@@ -21,9 +21,22 @@ for kind, pipeline, anchor in [
     if src.count(anchor,start,stop) != 1:
         raise ValueError(anchor)
     marker = f'''    if (src0->type == GGML_TYPE_Q8_0) {{
-        fprintf(stderr, "X2_PIPE {kind} %lld %lld %lld %d %s\\n",
+        const auto & picked = {pipeline};
+        std::string shader;
+        if (picked->shader_data) {{
+            for (size_t j=0; j<picked->shader_size && j<128; ++j) {{
+                char c=picked->shader_data[j];
+                if (c==' ') break;
+                if (!(c=='_' || (c>='0' && c<='9') || (c>='a' && c<='z'))) {{
+                    shader.clear();
+                    break;
+                }}
+                shader+=c;
+            }}
+        }}
+        fprintf(stderr, "X2_PIPE {kind} %lld %lld %lld %d %s %s\\n",
                 (long long)src0->ne[0], (long long)src0->ne[1], (long long)src1->ne[1],
-                int(ggml_prec_get_acc(dst) == GGML_PREC_F32), {pipeline}->name.c_str());
+                int(ggml_prec_get_acc(dst) == GGML_PREC_F32), shader.empty() ? "unknown" : shader.c_str(), picked->name.c_str());
     }}
 '''
     pos = src.index(anchor,start,stop)

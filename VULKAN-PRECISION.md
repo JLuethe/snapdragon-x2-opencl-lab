@@ -83,7 +83,7 @@ All six Q8_0 matrix-vector variants for float output use FP32 dot and addition, 
 
 After supervised clearance, use one fresh process per model and the original two projection arguments from vk-projection.sh. Use only the diagnostic library as GGML_BACKEND_PATH. Verify the loaded path and leave LAB_TIMED, LAB_TRANSFERS, LAB_REVERSE and LAB_ACC32 unset. Require a successful exit, six numerical rows, both original matrix names and widths 1, 16, 64 for each. Run python3 vk-trace-report.py RESULTS.csv STDERR_LOG on that same process. Reject reordered model inputs or numerical changes before treating any marker as evidence for an older trial.
 
-No GPU session was launched with this module. The offline test paired 24 synthetic markers against saved Qwen4 and V2a result shapes and rejected six incomplete, duplicated or extra marker sets.
+No GPU session was launched with this module. The offline test paired 24 synthetic markers against saved Qwen4 and V2a result shapes and rejected twelve malformed sets including mismatched shader identifiers and FP32 requests paired with half accumulators.
 
 ## December 21 failure ranking
 
@@ -122,4 +122,21 @@ bash "$H/scripts/isolated-run.sh" "$N/formats" 2 1 30 taskset -c 0 uclampset -m 
   env PYTHONPATH="$V1/llama.cpp/gguf-py" "$V1/.venv/bin/python" cascade-dispatch.py \
   "$V1/results/pipeline.log" ../gguf-precision-lab/examples/cascade-q4km.json "$V/models/v2a.gguf"
 cmp "$N/formats/out" results/precision/cascade-formats.csv
+```
+
+## Direct quantized matrix shaders
+
+The FP16 weight path above is a fallback. At d5e0eb68 the non-cooperative branch also registers direct matmul_quant_f32 variants for Q8_0, Q4_K and Q5_0 when the tile filter permits. The saved Qwen4 and V2a startup logs reported FP16, no integer dot support and no matrix cores. The floating-point dot2 capability is separate. With no cooperative matrices, the vector limit is eight columns. The 16- and 64-column inputs exceed it. An explicit FP32 accumulation request excludes the half accumulator in the matrix lookup. The default allows half and can fall back to float.
+
+[Offline disassembly](results/precision/quant-arithmetic.csv) now covers the direct path. The [audit](vk-quant-audit.py) uses the pinned shader definitions, sets specialization ID 12 to each GGML weight type, freezes remaining constants at their defaults, eliminates dead branches and validates each module for Vulkan 1.2. These static counts do not model actual workgroup specialization or Turnip machine code.
+
+- On Q8_0 and Q5_0, ordinary FP32 variants contain four float FMAs and half variants contain two half FMAs. Q4_K has four additional float FMAs in both versions. Seeing a float FMA alone cannot establish accumulator precision.
+- The dot2 variants use two mixed dot operations returning float. The half variants explicitly convert both results to half. The float variants do neither conversion. The pipeline base name alone cannot distinguish the two dot implementations.
+
+The [rebuilt trace module](vk-trace-build.py) reads the bounded shader key from the selected pipeline's generated descriptor. The [report](vk-trace-report.py) joins this key to audited accumulator declarations. It rejects unknown keys, vector/matrix mismatches and half accumulators for explicit FP32 requests. Earlier name-only logs are insufficient. Use the new private module for future supervised checks. No new device measurements were made. Peak 45.5°C in shader analysis and 43.2°C in the private module build.
+
+```bash
+bash "$H/scripts/isolated-run.sh" "$N/direct-audit" 2 1 50 taskset -c 0 uclampset -m 0 -M 380 python3 vk-quant-audit.py
+cmp "$N/direct-audit/out" results/precision/quant-arithmetic.csv
+bash "$H/scripts/isolated-run.sh" "$N/trace-fixture" 2 1 30 taskset -c 0 uclampset -m 0 -M 380 python3 vk-trace-test.py
 ```
