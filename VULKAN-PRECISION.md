@@ -84,3 +84,20 @@ All six Q8_0 matrix-vector variants for float output use FP32 dot and addition, 
 After supervised clearance, use one fresh process per model and the original two projection arguments from vk-projection.sh. Use only the diagnostic library as GGML_BACKEND_PATH. Verify the loaded path and leave LAB_TIMED, LAB_TRANSFERS, LAB_REVERSE and LAB_ACC32 unset. Require a successful exit, six numerical rows, both original matrix names and widths 1, 16, 64 for each. Run python3 vk-trace-report.py RESULTS.csv STDERR_LOG on that same process. Reject reordered model inputs or numerical changes before treating any marker as evidence for an older trial.
 
 No GPU session was launched with this module. The offline test paired 24 synthetic markers against saved Qwen4 and V2a result shapes and rejected six incomplete, duplicated or extra marker sets.
+
+## December 21 failure ranking
+
+Reconstructed the [CPU top-two logit gaps](results/precision/cpu-gaps.csv) for the original 100 prompts and [64-ID seed](results/precision/seed-gaps.csv). All eight printed CPU gaps on validation IDs 60–63 matched the previously archived values. Prompt lengths matched every archived observation. No other historical CPU margins were available to cross-check. The [ranking](results/precision/failure-rank.csv) includes 277 failed steps from 645 paired records. It orders changes of winner first, then smaller CPU gaps and larger NMSE. Each row lists the requested layers and projection family. The separate seed omission experiment supports layer sensitivity on that input alone. A requested mask cannot establish a particular operation as the cause.
+
+Among the six policies on the main 100 prompts, 32 of 1,200 step comparisons changed the winner. **28 of those 32 passed the same step's NMSE threshold.** The flips clustered on 12 of 200 distinct prompt/step combinations. ID 60 after handoff and ID 63 at prefill changed winner under every policy, even when disabling F16.
+
+| CPU margin | Distinct steps | Steps with any flip | Flips across six policies |
+|---|---:|---:|---:|
+| Below 0.05 | 7 | 7 | 22 |
+| 0.05 to below 0.10 | 8 | 3 | 8 |
+| 0.10 to below 0.25 | 21 | 2 | 2 |
+| At least 0.25 | 164 | 0 | 0 |
+
+Keep both winner and NMSE checks. The gaps are retrospective CPU measurements. A GPU-only service would need its own calibrated signal. This sample cannot certify a universal threshold.
+
+Reproduce with the existing isolated runner, pinned host libraries and same Q4_0 model. Build using bash vk-cpu-margins.sh build PRIVATE_BUILD_DIR under the guard. Run bash vk-cpu-margins.sh run PRIVATE_BUILD_DIR MODEL INPUT LO HI with validation100.txt in four half-open groups of 25, then .lab/vk-suite/seed.txt with bounds 0 and 1. Two CPU threads on cores 0–1, utilization cap 340, 4 GiB ceiling and 75 seconds per group. Peak 45.9°C. The executable accepts CPU devices only and skips plugin discovery. Concatenate the groups retaining one header as cpu-gaps.csv. Save seed-gaps.csv separately. Run python3 vk-rank.py to join with archived device observations.
