@@ -76,3 +76,11 @@ Use fresh private N directories with H, V and M set as for the lab. Run vk-resto
 Run python3 vk-arithmetic.py in the guarded CPU runner with the d5e0eb68 build and source trees. It extracts the generated macros and compiles ten selected shader variants with glslc -O for Vulkan 1.2. [Static instruction counts](results/precision/arithmetic.csv) include vector instructions once each, independent of lanes and loop trips.
 
 All six Q8_0 matrix-vector variants for float output use FP32 dot and addition, including half input and subgroup variants. Neither changing the accumulator preference nor forcing it to FP32 should change those arithmetic types. The four standard non-dot2 matrix variants after half dequantization contain either FP16 FMA (f16acc) or FP32 FMA. This is consistent with both Qwen4 projections and both Cascade V2a projections changing only at widths 16 and 64. FP32 accumulation still permits rounded inputs. The archive lacks per-dispatch pipeline names and final Turnip instructions. Treat these as offline shader checks only.
+
+## Pending live pipeline identification
+
+[The offline builder](vk-trace-build.py) compiled and linked a separate module with both Q8_0 markers at 43.6°C. Use the isolated CPU runner with python3 vk-trace-build.py NEW_DIRECTORY against the existing trusted d5e0eb68 build. The diagnostic uses -O1 for the instrumented compilation unit. Keep it out of throughput comparisons. It records the requested precision, shape and pipeline name at the vector dispatch or the matrix helper call. It does not identify the final machine instructions.
+
+After supervised clearance, use one fresh process per model and the original two projection arguments from vk-projection.sh. Use only the diagnostic library as GGML_BACKEND_PATH. Verify the loaded path and leave LAB_TIMED, LAB_TRANSFERS, LAB_REVERSE and LAB_ACC32 unset. Require a successful exit, six numerical rows, both original matrix names and widths 1, 16, 64 for each. Run python3 vk-trace-report.py RESULTS.csv STDERR_LOG on that same process. Reject reordered model inputs or numerical changes before treating any marker as evidence for an older trial.
+
+No GPU session was launched with this module. The offline test paired 24 synthetic markers against saved Qwen4 and V2a result shapes and rejected six incomplete, duplicated or extra marker sets.
