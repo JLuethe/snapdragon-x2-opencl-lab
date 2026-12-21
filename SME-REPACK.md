@@ -119,3 +119,11 @@ bash "$H/scripts/isolated-run.sh" "$D/model-report" 2 1 35 taskset -c 0 python3 
 ```
 
 The [additional Qwen3 8B gate](sme-qwen3.sh) takes the verified paired Qwen2.5 workspace and uses the same numeric token histories. The stock run stopped on 11.05% application-slice memory pressure after 6.21 seconds, sampled peak 44.4°C. The candidate never ran. No OOM kill and no retry. Resolve system pressure before scheduling a supervised attempt. No Qwen3 result is claimed.
+
+### Shape selection
+
+With both X2_SME_REPACK and X2_SME_PAIR set, the isolated Q4_K module now chooses paired streaming only for eligible full tiles with at least 64 prompt rows and K ≤ 4608. Both 32-row inputs then fit the 36-superblock scratch limit. Other eligible widths use the original single-tile stripe. Narrow and unsupported cases retain the upstream ARM implementation. No custom decode path is selected.
+
+[Held-out graph checks](results/sme-policy.csv) used four new M/K combinations, six prompt widths and four measured pairs each. Every [output comparison](results/sme-policy-raw.csv) matched. Including warmups, the trace verified 45 paired dispatches and 35 single-stripe dispatches. Widths 1 and 16 stayed on stock. Every eligible shape's median throughput improved over stock, from +45.37% to +88.17%. One individual pair regressed. These are operator results on cores 0–3, clamp 380. Model-level gains are smaller.
+
+Run `bash sme-policy.sh FRESH_ABSOLUTE_DIRECTORY` with H and V1 exported. The initial harness reused a binary name as a result directory. The corrected run writes to held-check.

@@ -36,7 +36,11 @@ hook=r"""
             std::getenv("X2_SME_REPACK") && x2_stripe_available()) {
             if (!ith && std::getenv("X2_SME_TRACE"))
                 std::fprintf(stderr,"stripe,%lld,%lld,%lld\n",(long long)ne01,(long long)ne00,(long long)ne11);
-            const auto stripe = std::getenv("X2_SME_PAIR") ? x2_stripe_pair : x2_stripe;
+            // Two 32-row tiles must fit the 36-superblock input stripe together.
+            const bool pair = std::getenv("X2_SME_PAIR") && ne11>=64 && ne00<=18*256;
+            const auto stripe = pair ? x2_stripe_pair : x2_stripe;
+            if (!ith && std::getenv("X2_SME_TRACE") && pair)
+                std::fprintf(stderr,"pair,%lld,%lld,%lld\n",(long long)ne01,(long long)ne00,(long long)ne11);
             stripe((const unsigned char *)src0->data,(const unsigned char *)wdata,
                       (float *)dst->data,ne01,ne11,ne00,ith,nth);
             return;
