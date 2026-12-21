@@ -2,7 +2,7 @@
 # Additional architecture correctness gate on the existing fixed numeric histories.
 set -euo pipefail
 d=$(realpath "$1")
-dest=$d/qwen3
+dest=${2:-$d/qwen3}
 model=$H/local/models/Qwen3-8B-Q4_K_M.gguf
 test -s "$model"
 test -e "$d/performance/verified-pair"

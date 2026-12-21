@@ -144,3 +144,7 @@ Run `bash sme-policy.sh FRESH_ABSOLUTE_DIRECTORY` with H and V1 exported. The in
 The first width-one comparison failed the equality assertion. A separate diagnostic recorded differences at narrow widths and continued only for finite, low-error comparisons (NMSE below 1e−9), retaining strict equality at native width 32. Maximum measured NMSE 1.40e−13. The width-one and width-two candidates fail the exactness requirement regardless of error size. Keep native CPU decode. This result rules out simple padding with the current prompt kernel, leaving specialized generation kernels and batched verification open.
 
 Run `bash sme-decode-screen.sh POLICY_WORKSPACE` after sme-policy.sh. The report script summarizes the published CSV. Peak 44.4°C on the initial check, 40.9°C on the screen.
+
+### Supervised Qwen3 load checkpoint
+
+The optional second argument to sme-qwen3.sh selects a fresh result directory. A supervised diagnostic used a 14 GiB service limit after a successful paced read. The stock runner stopped at 12.49% ancestor memory pressure near layer 35, with only 4.39 GiB peak service memory. The candidate never started. The script retains its earlier 10 GiB default. Keep further loads paused pending diagnosis. See the [pressure evidence](https://github.com/JLuethe/snapdragon-x2-hexengine-lab/blob/main/X2-71.md).

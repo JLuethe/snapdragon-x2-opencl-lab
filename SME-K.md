@@ -111,3 +111,20 @@ Run `ROUNDS=15000 bash sme-workers.sh FRESH_ABSOLUTE_DIRECTORY` with H and V1 ex
 | 6–9 | 582.61 µs | 590.42 µs | −1.31% |
 
 [Full summary](results/sme-workers.csv) includes the first and last 10% of each series, p95 and actual tile counts. Capacity weighting improved mixed placement by only 1.62%. Dynamic assignment averaged around 21 tiles per smaller worker and 27 per larger worker. Equal division on 6–9 had the best static median to within 0.1% of capacity weighting, which gives identical boundaries there. Prefer a single cluster for this workload. Dynamic scheduling makes sense when mixing clusters. Durations were 33.03, 29.83 and 27.63 seconds respectively. Peak 45.1°C. This is sustained operator testing at capped utilization. Whole-model thermal behavior remains unmeasured.
+
+## IQ4_XS graph reuse review
+
+The opt-in b12973 adapter packs a 32-row weight tile once per worker and reuses it across activation tiles within a single multiplication. A local eight-block bank bounds storage. No pointer survives a graph invocation. Enable X2_IQ_REUSE=1 with the existing SME panel path only for research. The specialization requires IQ4_XS, full tiles, at least 64 activation rows, K ≤ 2048 and equal complete weight-tile counts per worker. Other panel shapes retain their previous implementation.
+
+Run `bash sme-iq-reuse.sh FRESH_ABSOLUTE_DIRECTORY` with the same H and V1 as sme-iq-graph.sh. The second run passed 280 existing comparisons, [120 against stock](results/iq-reuse-oracle.csv), [120 against uncached SME](results/iq-reuse-paired.csv) and [192 edge comparisons](results/iq-reuse-edges.csv). All checked elements were finite and equal. The inputs change on every paired iteration, the weights change on pair 4 and each call starts with poisoned output. Edge traces check dispatch counts for both IQ types, K=2304, 32 activation rows and uneven worker splits.
+
+| Paired throughput change by shape | One worker | Three workers |
+|---|---:|---:|
+| [First run](results/iq-reuse-first.csv) | +9.96 to +13.95% | +1.00 to +10.74% |
+| [Second run](results/iq-reuse-summary.csv) | +5.68 to +9.81% | +1.17 to +19.97% |
+
+Each value is a median of ten alternating uncached/cached time ratios converted to percentages. The [first raw measurements](results/iq-reuse-first-raw.csv) use the corrected uncached column label. Individual pairs in the second run ranged from −43.91% to +122.85%. Tiny graph timings are noisy. These numbers compare two SME implementations and cannot establish a gain over optimized model inference.
+
+### Upstream review scope
+
+Propose the loop reordering separately from dispatch after measuring against the current upstream CPU repacker. Replace the research environment switches with feature and shape checks. Verify thread stack limits or move the bank into aligned worker scratch. Retain the generic path on unsupported SME vector lengths, tail tiles and insufficient workspace. Add tests for a reused graph after tensor mutation, unsupported dimensions and uneven worker counts. Require a matched full-model comparison and a second architecture before proposing default dispatch. No PR submitted.
