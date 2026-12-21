@@ -1,0 +1,4 @@
+model,matrix,format,k,rows,columns,backend,cpu_us,gpu_us,nmse
+Cascade-V2a,blk.0.ssm_out.weight,q8_0,4096,2688,1,OpenCL,288.55,239.95,1.317253284e-05
+Cascade-V2a,blk.0.ssm_out.weight,q8_0,4096,2688,16,OpenCL,2576.22,1431.63,1.389786086e-05
+Cascade-V2a,blk.0.ssm_out.weight,q8_0,4096,2688,64,OpenCL,10062.28,3072.74,1.419872166e-05

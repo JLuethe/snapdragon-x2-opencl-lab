@@ -1,3 +1,12 @@
+static pack_span x2_span(const ggml_tensor *t){
+    if(!t || t->type!=GGML_TYPE_F32 || !t->extra || !ggml_is_contiguous(t))return {};
+    const auto *e=static_cast<const ggml_tensor_extra_cl *>(t->extra);
+    if(e->offset>UINT64_MAX-t->view_offs)return {};
+    return {e->data_device,e->offset+t->view_offs,ggml_nbytes(t)};
+}
+static pack_key x2_key(const ggml_tensor *t){
+    return {t,x2_span(t),t->ne[0],t->ne[1]};
+}
 // Single in-order queue, up to three adjacent projections. Keep the float output for other consumers.
 struct fused_pack_state {
     cl_kernel kernel=nullptr;
@@ -6,8 +15,10 @@ struct fused_pack_state {
     const ggml_tensor *consumer=nullptr;
     const ggml_tensor *activation=nullptr;
     size_t capacity=0;
+    pack_key key{};
     int uses=0;
     void clear(){
+        key={};
         activation=consumer=nullptr;
         uses=0;
     }
@@ -32,6 +43,9 @@ static bool fuse_projection(ggml_backend_opencl_context *ctx,ggml_tensor *rms,gg
     if(x->ne[0]!=2048 || cols<32 || cols>512 || !ggml_is_matrix(x) ||
        !ggml_are_same_shape(x,mul) || ggml_nelements(g)!=2048 ||
        !ggml_is_contiguous(x) || !ggml_is_contiguous(g) || !ggml_is_contiguous(mul)) return false;
+    auto key=x2_key(mul);
+    if(!key.allows(key,x2_span(mm),false) || !key.span.disjoint(x2_span(x)) ||
+       !key.span.disjoint(x2_span(g)) || mm->src[0]->ne[0]!=2048) return false;
     auto &s=fp_state;
     if(s.queue && s.queue!=ctx->queue) return false;
     if(!s.kernel){
@@ -60,6 +74,7 @@ LAB_SOURCE
         CL_CHECK(rc);
         s.capacity=bytes;
     }
+    s.key=key;
     s.activation=mul;
     auto arg=[&](int i,auto value){CL_CHECK(clSetKernelArg(s.kernel,i,sizeof(value),&value));};
     auto tensor=[&](int i,int j,ggml_tensor *t){

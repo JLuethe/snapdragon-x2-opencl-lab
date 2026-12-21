@@ -1,5 +1,6 @@
 """Share the exact pack body between a split control and a fused RMS/scale/Q8 kernel."""
 from pathlib import Path
+import os
 q=Path('q4-cpu.cl').read_text()
 q=q[q.index('inline float quotient'):].split('\n}',1)[0]+'\n}\n'
 pack=Path('pack-q8.cl').read_text()
@@ -21,5 +22,5 @@ kernel void rms_pack(global float *input, global float *gain, global char4 *out,
     if(lane>=blocks) return;
     size_t idx=(size_t)row*blocks+lane;
 '''+body+'\n#endif\n'
-Path('.lab/rms-pack.cl').write_text('#pragma OPENCL EXTENSION cl_khr_fp16 : enable\n'+q+Path('rms-cpu.cl').read_text()+pack+
+Path(os.environ.get('X2_PACK_SOURCE','.lab/rms-pack.cl')).write_text('#pragma OPENCL EXTENSION cl_khr_fp16 : enable\n'+q+Path('rms-cpu.cl').read_text()+pack+
     '#define SPLIT\n'+fused.replace('void rms_pack','void rms_only')+'#undef SPLIT\n'+fused)
