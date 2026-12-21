@@ -53,3 +53,7 @@ Run bash fuse-pack.sh under the guard. The [six shapes](fusion.csv) use 3 or 64 
 ## Qualcomm shader control
 
 [Upstream #30821](https://github.com/ggml-org/llama.cpp/pull/30821) gates its vector workaround on the proprietary driver. On Turnip with the #35275 head, set LAB_VK_TYPE=q8_0 and run python3 small-vulkan.py tip under the guard with GGML_VK_AVOID_8BIT_VECTORS set to 0 and 1 separately. Both [operation checks](vk8.json) passed 12 supported cases with three unsupported. Forcing 1 in vulkan-handoff.sh (vk8) left both NMSEs identical to default at recorded precision. Median prefill 148.515 ms, peak 56.7°C. The prompt gate still failed.
+
+## Independent museum history
+
+[Second 64-ID control](museum.csv) built with handoff-fixture.py and the Llama 3.2 1B tokenizer. All three passed both NMSE checks and both top choices. Median warm GPU prefill was 128.36 ms with default Vulkan (default), 224.62 ms with Vulkan FP16 disabled (vk) and 214.33 ms with portable OpenCL (cl). CPU medians were 210.82, 209.24 and 215.69 ms respectively. Peak 59.8°C. The FP16-disabled variant reduced numerical error on both histories but lost its speed advantage here. Default Vulkan timing ranged from 114 to 160 ms and its earlier prompt failure remains unresolved.
