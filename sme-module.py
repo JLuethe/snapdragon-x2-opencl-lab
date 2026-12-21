@@ -1,0 +1,58 @@
+"""Link an isolated CPU library against pinned b12973 build inputs."""
+from pathlib import Path
+import json
+import os
+import shlex
+import subprocess
+root=Path(os.environ['V1'])
+src=root/'llama.cpp'
+out=Path(os.environ.get('PANEL_DIR','.lab/panel')).resolve()
+out.mkdir(exist_ok=True)
+pin=subprocess.check_output(['git','rev-parse','HEAD'],cwd=src,text=True).strip()
+if pin!='59b716523f1ba73be12a9f0f51eb4c072b7fa523':
+    raise ValueError(pin)
+unit=src/'ggml/src/ggml-cpu/ggml-cpu.c'
+entry,=[r for r in json.loads((root/'build/compile_commands.json').read_text()) if Path(r['file'])==unit]
+cwd=Path(entry['directory'])
+text=unit.read_text()
+i=text.index('void ggml_compute_forward_mul_mat(')
+j=text.index('// ggml_compute_forward_mul_mat_id',i)
+part=text[i:j]
+needle='    if (ggml_compute_forward_mul_mat_tiled(params, dst)) {'
+part=part.replace(needle,'''    extern int x2_available(void);
+    extern void x2_panel(int,const unsigned char*,const unsigned char*,float*,int,int,int,int,int);
+    const bool panel = !params->use_ref && getenv("X2_SME_PANEL") &&
+        (src0->type==GGML_TYPE_Q4_0 || src0->type==GGML_TYPE_Q8_0 || src0->type==GGML_TYPE_IQ4_NL) &&
+        src1->type==GGML_TYPE_F32 && dst->type==GGML_TYPE_F32 && !ggml_is_transposed(src0) &&
+        ggml_is_contiguous(src0) && ggml_is_contiguous(src1) && ggml_is_contiguous(dst) &&
+        ggml_is_matrix(src0) && ggml_is_matrix(src1) && ggml_is_matrix(dst) &&
+        !(src0->ne[0]%32) && !(src0->ne[1]%32) && !(src1->ne[1]%32) && x2_available();
+    if (!panel && ggml_compute_forward_mul_mat_tiled(params, dst)) {''')
+part=part.replace('if (!params->use_ref && src1_cont)', 'if (!panel && !params->use_ref && src1_cont)')
+key='    ggml_barrier(params->threadpool);\n\n#if GGML_USE_LLAMAFILE'
+assert part.count(key)==1 and 'const bool panel' in part
+part=part.replace(key,'''    ggml_barrier(params->threadpool);
+    if (panel) {
+        GGML_ASSERT(vec_dot_type==GGML_TYPE_Q8_0);
+        if(!ith) {
+            static int reported=0;
+            if(!reported++) fprintf(stderr,"x2_panel %d %ld %ld %ld\\n",src0->type,(long)ne01,(long)ne11,(long)ne00);
+        }
+        x2_panel(src0->type,src0->data,params->wdata,dst->data,ne01,ne11,ne00,ith,nth);
+        ggml_compute_forward_mul_mat_scale(params,dst);
+        return;
+    }
+
+#if GGML_USE_LLAMAFILE''')
+copy=out/'ggml-cpu.c'
+copy.write_text(text[:i]+part+text[j:])
+cc=shlex.split(entry['command'])
+obj=cc[cc.index('-o')+1]
+cc[cc.index('-o')+1]=str(out/'panel-cpu.o')
+cc[cc.index(str(unit))]=str(copy)
+subprocess.run(cc,cwd=cwd,check=True)
+ld=shlex.split((cwd/'CMakeFiles/ggml-cpu.dir/link.txt').read_text())
+ld[ld.index(obj)]=str(out/'panel-cpu.o')
+ld[ld.index('-o')+1]=str(out/'libggml-cpu.so.1')
+ld=[arg for arg in ld if not arg.startswith('-Wl,--dependency-file=')]
+subprocess.run(ld+[str(out/'panel.o')],cwd=cwd,check=True)

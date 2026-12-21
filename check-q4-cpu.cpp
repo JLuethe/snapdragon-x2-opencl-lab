@@ -50,6 +50,10 @@ int main() {
         auto program = clCreateProgramWithSource(ctx, 1, &src, nullptr, &err);
         OK(err);
         std::string flags = "-cl-std=CL3.0 -DQ4_AFFINE=" + std::to_string(affine);
+        if (std::getenv("LAB_SWAP")) {
+            if (fast) return 2;
+            flags += " -DTM=8 -DTN=4";
+        }
         if (fast && !prepack) flags += " -DTM=4 -DTN=4 -DPACKED";
         const bool pad = std::getenv("LAB_PAD") != nullptr;
         if (pad && prepack) return 2;

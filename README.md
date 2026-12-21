@@ -181,3 +181,5 @@ On this laptop, llama.cpp sends OpenCL work to Rusticl, Mesa’s OpenCL implemen
 The original lab code and documentation are available under the [MIT License](LICENSE).
 For material derived from llama.cpp, see the [ggml authors’ MIT notice](LICENSE.llama.cpp).
 Third-party dependencies and models retain their own licenses.
+
+[SME, portable subgroup and Vulkan controls](results/overnight/panels.md)
