@@ -1,0 +1,7 @@
+model,matrix,format,k,rows,columns,default_nmse,fp32_nmse,changed
+Qwen4,blk.0.ffn_gate_shexp.weight,q8_0,2048,512,1,1.390513171e-05,1.390513171e-05,0
+Qwen4,blk.0.ffn_gate_shexp.weight,q8_0,2048,512,16,5.935628262e-05,1.429423042e-05,8192
+Qwen4,blk.0.ffn_gate_shexp.weight,q8_0,2048,512,64,5.863082192e-05,1.418605398e-05,32768
+Qwen4,blk.0.ffn_down_shexp.weight,q8_0,512,2048,1,1.265665471e-05,1.265665471e-05,0
+Qwen4,blk.0.ffn_down_shexp.weight,q8_0,512,2048,16,2.444273772e-05,1.380413037e-05,32767
+Qwen4,blk.0.ffn_down_shexp.weight,q8_0,512,2048,64,2.458468154e-05,1.418014285e-05,131069

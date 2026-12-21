@@ -1,0 +1,13 @@
+model,matrix,columns,cpu_us,vulkan_us,fp32_us,opencl_us,lowest_median
+Qwen4,blk.0.ffn_gate_shexp.weight,1,42.14,240.06,47.76,82.71,CPU
+Qwen4,blk.0.ffn_gate_shexp.weight,16,264.48,233.86,190.63,159.48,OpenCL
+Qwen4,blk.0.ffn_gate_shexp.weight,64,998.39,400.42,403.18,739.02,Vulkan
+Qwen4,blk.0.ffn_down_shexp.weight,1,47.4,372.71,268.02,294.85,CPU
+Qwen4,blk.0.ffn_down_shexp.weight,16,272.09,433.29,424.69,973.24,CPU
+Qwen4,blk.0.ffn_down_shexp.weight,64,1044.33,729.17,778.08,1450.38,Vulkan
+Cascade,blk.0.ssm_out.weight,1,288.44,203.44,231.2,499.85,Vulkan
+Cascade,blk.0.ssm_out.weight,16,2533.52,701.73,734.33,1677.15,Vulkan
+Cascade,blk.0.ssm_out.weight,64,9980.47,1313.87,1277.57,2498.05,VulkanFP32
+Cascade,blk.3.ffn_up_shexp.weight,1,281.2,162.66,182.71,224.53,Vulkan
+Cascade,blk.3.ffn_up_shexp.weight,16,2342.73,3486.03,3458.99,4120.04,CPU
+Cascade,blk.3.ffn_up_shexp.weight,64,9120.41,1175.79,1408.71,1874.6,Vulkan

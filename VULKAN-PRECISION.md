@@ -36,3 +36,25 @@ python3 vk-report.py
 ```
 
 [Measurements](results/precision/observations.csv) include cold starts. [Layer sensitivity](results/precision/sensitivity.csv) ranks single omissions by the worse of the two errors relative to the full mask. Changes can cancel. No universal Adreno default is justified yet. An upstream reproducer should compare actual shader choices and state-transfer accuracy with the existing precision API before proposing a backend change.
+
+## Qwen4 and Cascade projection screen
+
+This test reads individual real Q8_0 tensors from the Qwen4 UD-Q4_K_XL first shard and Cascade V2b, then supplies seeded FP32 activations. It maps no full model and uses no attention state. The CPU reference is ggml on cores 0–1. The [Qwen4](results/precision/qwen.csv) and [Cascade](results/precision/cascade.csv) results show lower NMSE with FP32 accumulation requests on every 16- and 64-column matrix. All four single-column operations were unchanged. The largest reduction was on Cascade SSM output, from 0.00010094 to 0.00001425 at 64 columns.
+
+Run in the b12973 model environment with Q4_MODEL set to the Qwen4 first shard and V to the Cascade research root. The GPU harness uses the same Vulkan module as above and the [fanout module](FANOUT.md) for OpenCL. The Q8_0 projections are separate from the Q4_0 fusion path.
+
+```sh
+bash vk-projection.sh build
+bash vk-projection.sh qwen
+bash vk-projection.sh cascade
+for model in qwen cascade; do
+    for gpu in vk fp cl; do
+        bash projection-compare.sh "$gpu" "$model" || break 2
+    done
+done
+python3 projection-report.py
+```
+
+[Comparison](results/precision/comparison.csv) uses seven synchronized samples per case after one warmup. The CPU column is the median of the three matched CPU medians. Data transfers, model loading and shader compilation are excluded. At 64 columns Cascade SSM output took 1.28 ms in Vulkan FP32, 2.50 ms on OpenCL and 9.98 ms on this two-thread CPU. At 16 columns the Qwen4 shared gate took 159 µs on OpenCL and 264 µs on CPU. The Qwen4 single-column cases favored CPU. Largest sampled peak 54.0°C.
+
+The earlier cl- and vk- files retain exploratory means from three dispatches with only a final synchronization. They contain outliers, including a 4 ms CPU result on Qwen4 down. Use the median files for comparisons. These isolated results cannot select an end-to-end backend. The machine had very little free swap and roughly 21 GiB available RAM, so full GPU placement of the 36 GB Qwen4 or 19 GB Cascade model was excluded.

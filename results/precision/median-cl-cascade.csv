@@ -1,0 +1,7 @@
+model,matrix,format,k,rows,columns,backend,cpu_us,gpu_us,nmse
+Cascade,blk.0.ssm_out.weight,q8_0,4096,2688,1,OpenCL,294.54,499.85,1.317253284e-05
+Cascade,blk.0.ssm_out.weight,q8_0,4096,2688,16,OpenCL,2537.79,1677.15,1.389786086e-05
+Cascade,blk.0.ssm_out.weight,q8_0,4096,2688,64,OpenCL,9999.79,2498.05,1.419872166e-05
+Cascade,blk.3.ffn_up_shexp.weight,q8_0,2688,3712,1,OpenCL,276.83,224.53,1.184593314e-05
+Cascade,blk.3.ffn_up_shexp.weight,q8_0,2688,3712,16,OpenCL,2353.41,4120.04,1.422336783e-05
+Cascade,blk.3.ffn_up_shexp.weight,q8_0,2688,3712,64,OpenCL,9207.70,1874.60,1.415446821e-05

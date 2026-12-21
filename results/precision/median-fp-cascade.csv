@@ -1,0 +1,7 @@
+model,matrix,format,k,rows,columns,backend,cpu_us,gpu_us,nmse
+Cascade,blk.0.ssm_out.weight,q8_0,4096,2688,1,VulkanFP32,281.46,231.20,1.317253284e-05
+Cascade,blk.0.ssm_out.weight,q8_0,4096,2688,16,VulkanFP32,2533.52,734.33,1.393828547e-05
+Cascade,blk.0.ssm_out.weight,q8_0,4096,2688,64,VulkanFP32,9980.47,1277.57,1.424961313e-05
+Cascade,blk.3.ffn_up_shexp.weight,q8_0,2688,3712,1,VulkanFP32,282.50,182.71,1.184593314e-05
+Cascade,blk.3.ffn_up_shexp.weight,q8_0,2688,3712,16,VulkanFP32,2336.95,3458.99,1.425830746e-05
+Cascade,blk.3.ffn_up_shexp.weight,q8_0,2688,3712,64,VulkanFP32,9100.25,1408.71,1.419876775e-05

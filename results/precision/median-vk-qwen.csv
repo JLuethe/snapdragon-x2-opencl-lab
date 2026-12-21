@@ -1,0 +1,7 @@
+model,matrix,format,k,rows,columns,backend,cpu_us,gpu_us,nmse
+Qwen4,blk.0.ffn_gate_shexp.weight,q8_0,2048,512,1,Vulkan,42.14,240.06,1.390513171e-05
+Qwen4,blk.0.ffn_gate_shexp.weight,q8_0,2048,512,16,Vulkan,264.48,233.86,5.935628262e-05
+Qwen4,blk.0.ffn_gate_shexp.weight,q8_0,2048,512,64,Vulkan,998.39,400.42,5.863082192e-05
+Qwen4,blk.0.ffn_down_shexp.weight,q8_0,512,2048,1,Vulkan,48.23,372.71,1.265665471e-05
+Qwen4,blk.0.ffn_down_shexp.weight,q8_0,512,2048,16,Vulkan,272.09,433.29,2.444273772e-05
+Qwen4,blk.0.ffn_down_shexp.weight,q8_0,512,2048,64,Vulkan,1044.33,729.17,2.458468154e-05
