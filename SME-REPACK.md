@@ -43,3 +43,33 @@ bash "$H/scripts/isolated-run.sh" "$D/summary" 2 1 30 taskset -c 0 python3 sme-s
 ```
 
 The graph, edge and model checks use distinct private output directories. Read the report CSV in the summary directory's out file and paired statistics in its log. Preserve any failed case and stop before increasing workload size.
+
+## Second architecture · Llama 3.2 1B
+
+The same private CPU library used for Qwen2.5 dispatched the repacked Q4_K kernel on Llama 3.2 1B. The retained original is Q4_0. We requantized it locally to a **test-only Q4_K_M fixture** so the new path would run. Requantization can degrade model quality. All comparisons below use identical fixture bytes on both sides. No quality or speed comparison to the Q4_0 source is implied.
+
+Four threads on cores 6–9 at cap 340, FP16 KV, 128-token batches, CPU repacking, b12973, standard warmup and [four alternating pairs](results/sme-repack-llama.csv) gave these results.
+
+| Phase | Stock median tok/s | SME median tok/s | Median paired change | Paired range |
+|---|---:|---:|---:|---:|
+| pp128 | 148.48 | 174.63 | +17.34% | +17.22% to +18.21% |
+| tg8 | 51.83 | 51.68 | −0.21% | −0.60% to −0.005% |
+
+The candidate dispatched 282 times across 64 control IDs, 128 prose IDs and 128 code IDs. The 24 full logit vectors of 128,256 entries each matched the unmodified runtime byte for byte. All four decode pairs were slightly slower while using the upstream fallback. Peak 51.3°C including conversion. Longer runs and a native Q4_K_M Llama model would improve confidence before deployment.
+
+Use the existing verified private workspace D from the Qwen run and a fresh absolute path F. M points to the retained 1B Q4_0 source. Keep the generated model and logits private.
+
+```bash
+set -e
+mkdir -m 700 "$F"
+b="$V1/build/bin"
+bash "$H/scripts/isolated-run.sh" "$F/convert" 5 2 150 taskset -c 0-1 uclampset -m 0 -M 380 \
+  env -i PATH=/usr/bin LC_ALL=C LD_LIBRARY_PATH="$b" "$b/llama-quantize" \
+  --allow-requantize "$M" "$F/fixture.gguf" Q4_K_M 2
+bash sme-stripe-model.sh "$D" gate performance "$F"
+bash sme-stripe-model.sh "$D" bench performance "$F"
+bash "$H/scripts/isolated-run.sh" "$F/summary" 3 1 65 taskset -c 0 uclampset -m 0 -M 380 \
+  python3 sme-stripe-report.py "$D" "$F"
+```
+
+The fixture SHA-256 was f3a137461ec888beb63fbd493534e596c8bf3c6d57dfff3603945ba77c38fc26. The module SHA-256 was a647d8ef4b1964c17381c77e0dfcd6013ac2378544865a68eb5b22eaed0a4785. The updated reporter also reproduced the published Qwen2.5 CSV byte for byte.

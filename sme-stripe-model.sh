@@ -3,6 +3,17 @@
 set -euo pipefail
 d=$(realpath "${1:?private stripe workspace}")
 module=$d/module
+b=$V1/build/bin
+q="$H/local/models/qwen2.5-1.5b-instruct-q4_k_m.gguf"
+windows="$H/local/windows/q25"
+control="$H/local/trace/control-0/input.ids"
+if [[ -n ${4:-} ]]; then
+    d=$(realpath "$4")
+    q="$d/fixture.gguf"
+    test "$(cat "$d/convert/exit")" = 0
+    windows="$H/local/windows/llama"
+    control="$windows/control/input.ids"
+fi
 cores=0-3
 cap=380
 cache=q8
@@ -13,8 +24,6 @@ if [[ ${3:-} == performance ]];then
     d=$d/performance
     mkdir -p "$d"
 fi
-b=$V1/build/bin
-q="$H/local/models/qwen2.5-1.5b-instruct-q4_k_m.gguf"
 test "$(cat "$module/../check/exit")" = 0
 test "$(grep -c '^stripe,' "$module/../check/log")" = 75
 run(){
@@ -26,15 +35,18 @@ run(){
 }
 case "$2" in
 gate)
+    test ! -e "$d/probe.cpp"
+    test "$(wc -w < "$control")" = 64
+    for name in prose code; do test "$(wc -w < "$windows/$name/input.ids")" = 128; done
     sed 's/n_threads_batch=12/n_threads_batch=4/' "$H/scripts/greedy.cpp" >"$d/probe.cpp"
     run stock probe-build c++ -I"$H/scripts" -O3 -std=c++17 -I"$V1/llama.cpp/include" -I"$V1/llama.cpp/ggml/include" "$d/probe.cpp" -L"$b" -Wl,-rpath,"$b" -lllama -lggml-base -lggml -o "$d/probe"
     for mode in stock stripe; do
         run "$mode" "gate-$mode" env X2_SME_TRACE=1 X2_CAPTURE="$d/gate-$mode/logits" bash -ec '
             { printf g; for name in prose code; do
-                f="$3/local/windows/q25/$name/input.ids"
+                f="$3/$name/input.ids"
                 printf "b128 "; tr -d "\n" < "$f"
-              done; printf q; } | "$1/probe" "$2" "$3/local/trace/control-0/input.ids" cpu 7 "$4"
-        ' _ "$d" "$q" "$H" "$cache"
+              done; printf q; } | "$1/probe" "$2" "$5" cpu 7 "$4"
+        ' _ "$d" "$q" "$windows" "$cache" "$control"
         test "$(grep -c '^done$' "$d/gate-$mode/out")" = 3
     done
     grep -q '^stripe,' "$d/gate-stripe/log"

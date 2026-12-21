@@ -31,14 +31,21 @@ print('prompt graph speed ratios',sorted(round(statistics.median(vals),3) for (_
 
 out=csv.writer(sys.stdout,lineterminator='\n')
 out.writerow('cores cap pair mode pp128 tg8 peak_c'.split())
-for path,cores,cap in [(root,'0-3',380),(root/'performance','6-9',340)]:
+runs=[(root,'0-3',380),(root/'performance','6-9',340)]
+dispatches,vocab,size=498,151936,1111370240
+if len(sys.argv)==3:
+    fixture=Path(sys.argv[2])
+    read(fixture/'convert')
+    runs=[(fixture/'performance','6-9',340)]
+    dispatches,vocab,size=282,128256,799862912
+for path,cores,cap in runs:
     assert (path/'verified').is_file()
     a,b=[path/('gate-'+t) for t in ('stock','stripe')]
     x,y=[read(d) for d in (a,b)]
     assert x[0]==y[0] and x[0].count('done')==3
-    assert not x[1].count('stripe,') and y[1].count('stripe,')==498
+    assert not x[1].count('stripe,') and y[1].count('stripe,')==dispatches
     logits=(a/'logits').read_bytes()
-    assert len(logits)==24*151936*4 and logits==(b/'logits').read_bytes()
+    assert len(logits)==24*vocab*4 and logits==(b/'logits').read_bytes()
     vals=defaultdict(list)
     for pair in range(4):
         for mode in ('stock','stripe'):
@@ -49,7 +56,7 @@ for path,cores,cap in [(root,'0-3',380),(root/'performance','6-9',340)]:
             for row,(pp,tg) in zip(rows,[(128,0),(0,8)]):
                 assert row['repack'] and row['n_threads']==4 and row['build_commit']=='59b7165'
                 assert row['backends']=='CPU' and (row['n_prompt'],row['n_gen'])==(pp,tg)
-                assert row['type_k']==row['type_v']=='f16' and row['model_size']==1111370240
+                assert row['type_k']==row['type_v']=='f16' and row['model_size']==size and row['n_gpu_layers']==0
                 assert row['n_batch']==row['n_ubatch']==128
                 rates.append(row['avg_ts'])
             vals[mode].append(rates)
