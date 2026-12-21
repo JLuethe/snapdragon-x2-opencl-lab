@@ -41,3 +41,13 @@ Median paired losses were 30.59% and 25.60%. The decode fallback uses ordinary u
 [Edge fixtures](results/sme-edge.csv) matched all 6,802 reference values including negative and zero IQ4_NL scales and padded IQ4_XS tails. The strided tests copy into aligned tiles and check output sentinels. These copies are limited to tests.
 
 For reproduction set N to a new private workspace, V1 to the pinned build parent, M to the Llama fixture and H to the HexEngine lab. Build profile-repack.py with argument "$N/prof" via the isolated runner. Run profile-series.sh profile and profile-series.sh compare after building the gated kpanel module. Run profile-report.py with N as its argument under the same guard. Compile sme-edge.c with clang -march=armv9-a+sme -O3 and link ggml-cpu, ggml-base and libm from that build.
+
+## Isolated shape comparison
+
+The [direct graph test](results/sme-shapes.csv) links the pinned CPU library and creates two weight buffers from the same seeded Q4_K bytes. One uses upstream q4_K_8x8 repacking and one keeps original weights. X2_SME_PANEL dispatches aligned prompt widths to SME in the latter while single-column inputs fall through to stock unrepacked decoding. Four alternating pairs after warmup, cores 0–3 at clamp 380. Peak 38.0°C. The output errors were below 1e-9 NMSE, with nonzero counts of differing floats. Repacking had lower median paired latency on every shape.
+
+The [selector](results/shape-selection.csv) requires exact equality and at least 10% more throughput on each training matrix of a given width. No width qualified. Both withheld matrices favored upstream on all four widths. Packed and panel bytes are logical tile input volumes assuming 8 by 4 upstream and 32 by 32 SME reuse, excluding metadata re-reads, unpacked scratch, cache effects and initial repacking. At width one only the upstream estimate applies. Lower theoretical reuse cost has not translated into a speed advantage.
+
+The [ZA check](results/za-fill.csv) runs the actual four-tile SME outer product with ones in valid rows and zeros in padding. Both aligned prompt cases filled every cell. The 33 by 35 case had 1,155 useful cells out of 4,096, spanning nine of sixteen tiles. A padded width-one control filled 3.125%. This measures useful outputs, without a cycle or hardware occupancy counter.
+
+Run sme-shapes.sh with a fresh N directory after building the isolated kpanel library. Run sme-select.py on the saved CSV. Compile sme-occupancy.c with clang -march=armv9-a+sme -O3 -lm and run on one core through the guard.
