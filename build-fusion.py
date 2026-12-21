@@ -16,7 +16,7 @@ assert 'vstore4' in kernel and 'ulong oi' in kernel
 src=Path('.lab/q4pack-src/ggml/src/ggml-opencl').resolve()
 cwd=Path('.lab/q4pack-module/ggml/src/ggml-opencl').resolve()
 d=Path('CMakeFiles/ggml-opencl.dir')
-out=Path('.lab/fusion-module/bin').resolve()
+out=Path('.lab/fanout-module/bin').resolve()
 out.mkdir(parents=True,exist_ok=True)
 flags=[]
 for line in (cwd/d/'flags.make').read_text().splitlines():
@@ -51,7 +51,12 @@ bool x2_fusion(ggml_backend_opencl_context *ctx,ggml_tensor *a,ggml_tensor *b,gg
     return fuse_projection(ctx,a,b,c);
 }
 void x2_clear(const ggml_tensor *t){
-    if(!t || t!=fp_state.consumer) fp_state.clear();
+    auto &s=fp_state;
+    if(t && t==s.consumer) return;
+    if(t && s.activation && s.uses>0 && s.uses<3 && t->op==GGML_OP_MUL_MAT &&
+       t->src[1]==s.activation && t->src[0]->type==GGML_TYPE_Q4_0 && ggml_is_matrix(t->src[0])){
+        s.consumer=t;
+    } else s.clear();
 }
 '''+s[i:]
         for kind in ['0','1']:
@@ -60,12 +65,13 @@ void x2_clear(const ggml_tensor *t){
             old=s[i:j].replace('    const cl_ulong zero_offset = 0;','').replace('cl_mem packed =','packed =')
             s=s[:i]+'''    cl_mem packed;
     const cl_ulong zero_offset=0;
-    if(fp_state.consumer==dst && fp_state.buffer){
+    if(fp_state.consumer==dst && fp_state.buffer && fp_state.queue==backend_ctx->queue){
         packed=fp_state.buffer;
-        fp_state.buffer=nullptr;
+        CL_CHECK(clRetainMemObject(packed));
+        ++fp_state.uses;
         fp_state.consumer=nullptr;
         static thread_local int count=0;
-        if(count++<8) fprintf(stderr,"x2 consumed %d %d\\n",ne00,ne11);
+        if(count++<512) fprintf(stderr,"x2 consumed %d %s %d %d\\n",fp_state.uses,dst->name,ne00,ne11);
     } else {
 '''+old+'\n    }\n'+s[j:]
     copy=out/unit.name

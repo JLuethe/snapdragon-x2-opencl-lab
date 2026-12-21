@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 set -euo pipefail
-d=.lab/fusion-module/bin
+d=.lab/fanout-module/bin
 lib="$PWD/.lab/host/bin"
 test "$(wc -w <"$2")" = 64
 if [[ $1 == build ]];then

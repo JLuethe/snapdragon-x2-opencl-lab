@@ -1,16 +1,23 @@
-// Single in-order queue, immediate adjacent consumer only. Keep the float output for other consumers.
+// Single in-order queue, up to three adjacent projections. Keep the float output for other consumers.
 struct fused_pack_state {
     cl_kernel kernel=nullptr;
     cl_mem buffer=nullptr;
     cl_command_queue queue=nullptr;
     const ggml_tensor *consumer=nullptr;
+    const ggml_tensor *activation=nullptr;
+    size_t capacity=0;
+    int uses=0;
     void clear(){
+        activation=consumer=nullptr;
+        uses=0;
+    }
+    void release(){
         if(buffer) clReleaseMemObject(buffer);
         buffer=nullptr;
-        consumer=nullptr;
+        capacity=0;
     }
     ~fused_pack_state(){
-        clear();
+        release();
         if(kernel) clReleaseKernel(kernel);
         if(queue) clReleaseCommandQueue(queue);
     }
@@ -46,8 +53,14 @@ LAB_SOURCE
     }
     s.clear();
     cl_int rc;
-    s.buffer=clCreateBuffer(ctx->context,CL_MEM_READ_WRITE,(size_t)cols*blocks*36,nullptr,&rc);
-    CL_CHECK(rc);
+    size_t bytes=(size_t)cols*blocks*36;
+    if(s.capacity<bytes){
+        s.release();
+        s.buffer=clCreateBuffer(ctx->context,CL_MEM_READ_WRITE,bytes,nullptr,&rc);
+        CL_CHECK(rc);
+        s.capacity=bytes;
+    }
+    s.activation=mul;
     auto arg=[&](int i,auto value){CL_CHECK(clSetKernelArg(s.kernel,i,sizeof(value),&value));};
     auto tensor=[&](int i,int j,ggml_tensor *t){
         auto extra=(ggml_tensor_extra_cl *)t->extra;

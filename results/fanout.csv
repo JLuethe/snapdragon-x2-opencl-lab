@@ -1,0 +1,3 @@
+case,fusion,peak_c,consumed,shared,warm_median_ms,pp_nmse,next_nmse
+seed,off,55.6,0,0,524.913,0.000150961098,0
+seed,on,58.7,160,52,498.741,0.000150961098,0
