@@ -73,3 +73,28 @@ bash "$H/scripts/isolated-run.sh" "$F/summary" 3 1 65 taskset -c 0 uclampset -m 
 ```
 
 The fixture SHA-256 was f3a137461ec888beb63fbd493534e596c8bf3c6d57dfff3603945ba77c38fc26. The module SHA-256 was a647d8ef4b1964c17381c77e0dfcd6013ac2378544865a68eb5b22eaed0a4785. The updated reporter also reproduced the published Qwen2.5 CSV byte for byte.
+
+## Separate single-token kernel
+
+The opt-in [NEON dot-product kernel](oryon-gemv.c) uses the same Q4_K_8x8 weights as SME prefill. It consumes one ordinary Q8_K vector. It accumulates low and high nibble groups with fused additions in upstream order, then applies the minimum correction with separate multiplication and subtraction. The private builder includes it only with --decode. Only a process with X2_NEON_DECODE set selects the new kernel. Keep both options off for normal use.
+
+Four workers on cores 6–9 at utilization cap 340 ran one warmup and 16 alternating pairs per shape, with separate tracing and timing processes. All 80 timed pairs matched the upstream graph numerically. The diagnostic recorded 272 calls per shape including warmup, with 16 chunks per graph. The [timed data](results/oryon-gemv.csv) exclude trace output but include graph and flag checks. Percentages are paired throughput changes.
+
+| Outputs × inner width | Stock µs | Candidate µs | Median change | Range |
+|---|---:|---:|---:|---:|
+| 256 × 1536 | 9.87 | 10.99 | −10.33% | −17.38 to −5.24% |
+| 512 × 2048 | 17.06 | 17.89 | −4.38% | −6.34 to −2.29% |
+| 1536 × 1536 | 30.68 | 31.54 | −2.61% | −14.64 to +0.99% |
+| 8960 × 1536 | 155.76 | 155.00 | −0.05% | −20.33 to +4.80% |
+| 1536 × 8960 | 167.45 | 166.93 | +1.59% | −12.08 to +24.63% |
+
+Keep upstream decode. The small shapes regressed and large shapes did not establish consistent gains. Build and graph checks peaked at 47.1°C. During the [separate model check](oryon-decode-gate.sh), stock Qwen2.5 completed but the guard stopped the combined candidate at 12.4% application-slice memory pressure and 41.1°C after 53 prefill dispatches. No logit vector or decode dispatch was recorded for that candidate. No test-group OOM kills, retry or Llama launch. This does not affect the earlier two-model results with upstream decode.
+
+For the graph experiment only, set G to a fresh private absolute directory. Use the lab's H and V1 environment. Keep raw logs local.
+
+```bash
+set -e
+bash oryon-gemv.sh "$G"
+bash "$H/scripts/isolated-run.sh" "$G/summary" 2 1 30 taskset -c 0 uclampset -m 0 -M 380 \
+  python3 oryon-gemv-report.py "$G"
+```

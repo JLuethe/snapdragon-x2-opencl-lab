@@ -41,6 +41,21 @@ hook=r"""
         }
 """
 text=preamble+text[:at]+hook+text[at:]
+objects=[str(out/"stripe.o")]
+if '--decode' in sys.argv[2:]:
+    subprocess.run(["clang","-march=armv9-a","-O3","-ffp-contract=off","-fPIC","-Wall","-Werror",
+                    "-c","oryon-gemv.c","-o",out/"decode.o"],check=True)
+    objects.append(str(out/"decode.o"))
+    original = '    ggml_gemv_q4_K_8x8_q8_K(n, s, bs, vx, vy, nr, nc);'
+    if text.count(original)!=1:
+        raise ValueError("unexpected gemv dispatch")
+    text = 'extern "C" void x2_decode(int,float *,const void *,const void *,int);\n'+text.replace(original,r"""
+    if (nr==1 && n>0 && n%256==0 && nc>0 && nc%8==0 && std::getenv("X2_NEON_DECODE")) {
+        if (std::getenv("X2_DECODE_TRACE")) std::fprintf(stderr,"decode,%d,%d\n",nc,n);
+        x2_decode(n,s,vx,vy,nc);
+        return;
+    }
+"""+original)
 copy=out/'repack.cpp'
 copy.write_text(text)
 cc=shlex.split(entry['command'])
@@ -52,4 +67,4 @@ ld=shlex.split((cwd/'CMakeFiles/ggml-cpu.dir/link.txt').read_text())
 ld[ld.index(obj)]=str(out/'profile.o')
 ld[ld.index('-o')+1]=str(out/'libggml-cpu.so.1')
 ld=[arg for arg in ld if not arg.startswith('-Wl,--dependency-file=')]
-subprocess.run(ld+[str(out/"stripe.o")],cwd=cwd,check=True)
+subprocess.run(ld+objects,cwd=cwd,check=True)
