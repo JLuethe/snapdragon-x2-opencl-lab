@@ -44,7 +44,17 @@ part=part.replace(key,'''    ggml_barrier(params->threadpool);
     }
 
 #if GGML_USE_LLAMAFILE''')
-if os.getenv('X2_K_MODULE'):
+if os.getenv('X2_IQ_MODULE'):
+    if os.getenv('X2_K_MODULE'):
+        raise ValueError("choose one module")
+    part=part.replace('src0->type==GGML_TYPE_Q4_0 || src0->type==GGML_TYPE_Q8_0 || src0->type==GGML_TYPE_IQ4_NL',
+        'src0->type==GGML_TYPE_IQ4_XS || src0->type==GGML_TYPE_IQ4_NL')
+    part=part.replace('!(src0->ne[0]%32)', 'src0->ne[0]<=16384 && src0->ne[1]<=65536 && src1->ne[1]<=4096 && !(src0->ne[0]%256)')
+    part=part.replace('vec_dot_type==GGML_TYPE_Q8_0','vec_dot_type==(src0->type==GGML_TYPE_IQ4_XS?GGML_TYPE_Q8_K:GGML_TYPE_Q8_0)')
+    part=part.replace('x2_panel(', 'x2_iq_panel(').replace('x2_iq_panel(src0->type,','x2_iq_panel(src0->type==GGML_TYPE_IQ4_XS,')
+    part=part.replace('static int reported=0;', '').replace('if(!reported++)', 'if(getenv("X2_SME_TRACE"))')
+    assert 'x2_iq_panel(src0->type==' in part and '!(src0->ne[0]%256)' in part
+elif os.getenv('X2_K_MODULE'):
     part=part.replace('src0->type==GGML_TYPE_Q4_0 || src0->type==GGML_TYPE_Q8_0 || src0->type==GGML_TYPE_IQ4_NL',
         'src0->type==GGML_TYPE_Q4_K || src0->type==GGML_TYPE_IQ4_XS')
     part=part.replace('src0->ne[0]%32','src0->ne[0]%256').replace('vec_dot_type==GGML_TYPE_Q8_0','vec_dot_type==GGML_TYPE_Q8_K')

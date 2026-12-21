@@ -86,3 +86,16 @@ The b12973 two-row Q8_0 ARM reference uses separate multiply and add instruction
 [Bank run 1](results/sme-bank-71/bank3.csv) and [run 2](results/sme-bank-71/bank-repeat.csv) use 8 changing input tiles per K with fixed weights. [IQ run 1](results/sme-bank-71/iq-cache2.csv) and [run 2](results/sme-bank-71/iq-repeat.csv) rebuild weights per trial and reuse them for the timed inner calls. Only XS uses cached_us in the IQ runs. K=4096 XS changed sign between runs. Results include outliers. All measured fresh and cached candidates matched the pinned ARM dot products numerically. The older prior_us panel remains a negative control. No speedup over full upstream inference has been established.
 
 Run `bash sme-bank-check.sh FRESH_DIRECTORY` and `bash sme-iq.sh ANOTHER_FRESH_DIRECTORY` with H and V1 exported. Both run one guarded process at a time on core 6 with clamp 340. Measured tile runs peaked at 43.6°C. The Q8_0 test requires the pinned i8mm-enabled build. Reported gains are median paired fresh time divided by cached time minus one. They exclude model loading, quantization and the initial weight packing cost.
+
+## Natural-layout IQ4 graph adapter
+
+Run `bash sme-iq-graph.sh FRESH_ABSOLUTE_DIRECTORY` from this project with H and V1 exported. The script compiles a private CPU library from b12973. X2_IQ_MODULE selects the build. X2_SME_PANEL enables the candidate at runtime. This experiment covers ordinary two-dimensional MUL_MAT on contiguous natural IQ4_NL or IQ4_XS weights, FP32 inputs and outputs. It uses ggml activation conversion to Q8_0 or Q8_K and checks the SME vector length. It does not accelerate routed MUL_MAT_ID or repacked weights.
+
+[All 280 measured graph pairs](results/sme-iq-graph-raw.csv) matched the stock graph numerically with finite scores. The harness filled the destination with NaN bytes before each call. It alternated order after a warmup and tested one and three workers on cores 0–2 with utilization clamp 340. Trace counts confirmed 160 SME dispatches including warmups and 190 fallback calls on the opt-in side. Widths 1 and 31, M=40 and IQ4_NL K=320 tested fallback. K=256, 1536 and 2048 tested full tiles. There are 32 eligible and 38 fallback shape/thread combinations.
+
+| Median of eligible shape medians | One worker | Three workers |
+|---|---:|---:|
+| IQ4_NL | 4.71× | 4.19× |
+| IQ4_XS | 3.37× | 3.06× |
+
+These [ratios](results/sme-iq-graph.csv) compare against stock natural-layout execution of these small graphs. They exclude weight loading, entire-model scheduling and sampling. The candidate packs weights inside each call. Production qualification still needs model checks, longer sustained tests and broader operator coverage.
