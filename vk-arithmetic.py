@@ -17,7 +17,7 @@ for line in variants.open():
     if not match:
         continue
     name, spec = match.groups()
-    vector = re.fullmatch(r"mul_mat_vec_q8_0_f(16|32)_f32(_subgroup(_no_shmem)?)?", name)
+    vector = re.fullmatch(r"mul_mat_vec_(q8_0|q4_k|q5_0)_f(16|32)_f32(_subgroup(_no_shmem)?)?", name)
     if not vector and not re.fullmatch(r"matmul_f16(_f32)?(_f16acc)?", name):
         continue
     header, *flags = spec.rstrip().removesuffix(r"\n").split(r"\n")
@@ -35,4 +35,4 @@ for line in variants.open():
     assert name not in seen and sum(counts)
     seen.add(name)
     out.writerow([name, dtype, *counts])
-assert len(seen) == 10
+assert len(seen) == 22

@@ -73,7 +73,7 @@ Use fresh private N directories with H, V and M set as for the lab. Run vk-resto
 
 ## Offline SPIR-V audit
 
-Run python3 vk-arithmetic.py in the guarded CPU runner with the d5e0eb68 build and source trees. It extracts the generated macros and compiles ten selected shader variants with glslc -O for Vulkan 1.2. [Static instruction counts](results/precision/arithmetic.csv) include vector instructions once each, independent of lanes and loop trips.
+Run python3 vk-arithmetic.py in the guarded CPU runner with the d5e0eb68 build and source trees. It extracts the generated macros and compiles 22 selected shader variants with glslc -O for Vulkan 1.2. [Static instruction counts](results/precision/arithmetic.csv) include vector instructions once each, independent of lanes and loop trips.
 
 All six Q8_0 matrix-vector variants for float output use FP32 dot and addition, including half input and subgroup variants. Neither changing the accumulator preference nor forcing it to FP32 should change those arithmetic types. The four standard non-dot2 matrix variants after half dequantization contain either FP16 FMA (f16acc) or FP32 FMA. This is consistent with both Qwen4 projections and both Cascade V2a projections changing only at widths 16 and 64. FP32 accumulation still permits rounded inputs. The archive lacks per-dispatch pipeline names and final Turnip instructions. Treat these as offline shader checks only.
 
@@ -101,3 +101,25 @@ Among the six policies on the main 100 prompts, 32 of 1,200 step comparisons cha
 Keep both winner and NMSE checks. The gaps are retrospective CPU measurements. A GPU-only service would need its own calibrated signal. This sample cannot certify a universal threshold.
 
 Reproduce with the existing isolated runner, pinned host libraries and same Q4_0 model. Build using bash vk-cpu-margins.sh build PRIVATE_BUILD_DIR under the guard. Run bash vk-cpu-margins.sh run PRIVATE_BUILD_DIR MODEL INPUT LO HI with validation100.txt in four half-open groups of 25, then .lab/vk-suite/seed.txt with bounds 0 and 1. Two CPU threads on cores 0–1, utilization cap 340, 4 GiB ceiling and 75 seconds per group. Peak 45.9°C. The executable accepts CPU devices only and skips plugin discovery. Concatenate the groups retaining one header as cpu-gaps.csv. Save seed-gaps.csv separately. Run python3 vk-rank.py to join with archived device observations.
+
+## Cascade Q4_K_M conversion evidence
+
+The original weights are absent. The retained quantizer log identified the two projection formats before deletion. The [metadata comparison](results/precision/cascade-formats.csv) matches all 401 tensor names and dimensions against V2a. The reconstructed original has 31,577,940,288 parameters, the same format and expert counts as the [archived inventory](https://github.com/JLuethe/gguf-precision-lab/blob/c45b9bd/examples/cascade-q4km.json) and exactly the 24,507,234,048 tensor bytes in the [old benchmark](results/cascade-3-Q4_K_M.gguf.json). The log records a Q5_0 fallback because 2688 is not divisible by 256.
+
+| Projection | Q4_K_M format and bytes | V2a format and bytes | V2a default → FP32 NMSE at width 64 |
+|---|---:|---:|---:|
+| Block 0 SSM output | Q4_K 6,193,152 | Q8_0 11,698,176 | 0.00010094 → 0.00001425 |
+| Block 3 shared expert up | Q5_0 6,859,776 | Q8_0 10,601,472 | 0.00007225 → 0.00001420 |
+
+Across the whole model 104 tensors moved to Q8_0, comprising 29 Q4_K and 75 Q5_0. The 46 routed expert tensors moved from 35 Q5_0 and 11 Q8_0 to IQ4_NL. The other 251 retained their formats. This only establishes layout, without assuming byte equality.
+
+The [offline disassembly](results/precision/arithmetic.csv) covers six vector variants per weight type for floating inputs and FP32 output. Each Q4_K variant has 128 static FP32 FMA instructions. Each Q5_0 and Q8_0 variant has 12 FP32 dot instructions. None of these variants has FP16 adds, dots or FMAs. These counts depend on the shader implementation and unrolling. They cannot predict throughput or confirm which path the driver ran. Do not transfer the measured V2a errors to the original model. Actual Q4_K_M dispatches and output differences remain unverified.
+
+For local reproduction, use the guarded CPU runner from this checkout. The parser reads the log and GGUF metadata only. The original model file is unnecessary. The standalone shader audit above also runs without a GPU. Peaks were 37.8°C for the metadata comparison and 44.0°C for shader compilation.
+
+```bash
+bash "$H/scripts/isolated-run.sh" "$N/formats" 2 1 30 taskset -c 0 uclampset -m 0 -M 380 \
+  env PYTHONPATH="$V1/llama.cpp/gguf-py" "$V1/.venv/bin/python" cascade-dispatch.py \
+  "$V1/results/pipeline.log" ../gguf-precision-lab/examples/cascade-q4km.json "$V/models/v2a.gguf"
+cmp "$N/formats/out" results/precision/cascade-formats.csv
+```
