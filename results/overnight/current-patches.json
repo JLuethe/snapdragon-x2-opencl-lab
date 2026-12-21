@@ -1,0 +1,20 @@
+{
+  "stock": {
+    "revision": "6a72ead8115d17ffe8d37bd32d49cd1135548f96",
+    "build": "pass",
+    "argsort": "compile-error",
+    "mul_mm_q4_k_f32_l4_lm": "compile-error",
+    "registration": "rejected",
+    "ops": "skipped"
+  },
+  "patches": {
+    "patches/address-space.patch": "applies",
+    "patches/argsort.patch": "applies",
+    "patches/moe.patch": "applies",
+    "patches/uniform.patch": "applies",
+    "candidates/discovery.patch": "applies",
+    "candidates/driver.patch": "review needed",
+    "candidates/driver-6a72.patch": "applies",
+    "candidates/shuffle.patch": "applies"
+  }
+}

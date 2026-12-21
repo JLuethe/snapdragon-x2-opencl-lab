@@ -1,0 +1,7 @@
+revision=6a72ead8115d17ffe8d37bd32d49cd1135548f96
+build=pass
+argsort=pass
+mul_mm_q4_k_f32_l4_lm=pass
+registration=pass
+ops=failed-or-incomplete
+input.cl:108:27: error: use of undeclared identifier 'N_SIMDGROUP'

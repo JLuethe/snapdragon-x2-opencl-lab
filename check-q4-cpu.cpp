@@ -2,6 +2,7 @@
 #include <CL/cl.h>
 #include <algorithm>
 #include <cmath>
+#include <chrono>
 #include <cstdio>
 #include <cstdlib>
 #include <fstream>
@@ -50,6 +51,9 @@ int main() {
         OK(err);
         std::string flags = "-cl-std=CL3.0 -DQ4_AFFINE=" + std::to_string(affine);
         if (fast && !prepack) flags += " -DTM=4 -DTN=4 -DPACKED";
+        const bool pad = std::getenv("LAB_PAD") != nullptr;
+        if (pad && prepack) return 2;
+        if (pad) flags += " -DLAB_PAD";
         if (clBuildProgram(program, 1, &device, flags.c_str(), nullptr, nullptr)) {
             char log[8192] = {};
             clGetProgramBuildInfo(program, device, CL_PROGRAM_BUILD_LOG, sizeof log, log, nullptr);
@@ -168,6 +172,17 @@ int main() {
             printf("q4_%d,%d,%d,%d,%d,%d,%.9g,%.9g\n", affine, m, n, k, n * m, changed, diff / norm, peak);
             if (changed || !(diff / norm < 1e-9))
                 return 4;
+            if (std::getenv("LAB_TIME") && k == 2048 && !prepack) {
+                using Clock = std::chrono::steady_clock;
+                for (int r = 0; r < 9; ++r) {
+                    auto start = Clock::now();
+                    for (int i = 0; i < 8; ++i)
+                        OK(clEnqueueNDRangeKernel(queue, kernel, 3, nullptr, global, local, 0, nullptr, nullptr));
+                    OK(clFinish(queue));
+                    double us = std::chrono::duration<double, std::micro>(Clock::now()-start).count();
+                    fprintf(stderr, "timing,q4_%d,%d,%d,%.3f\n", affine, pad, r, us / 8);
+                }
+            }
             if (packed) OK(clReleaseMemObject(packed));
             for (auto mem : {a, b, c, d, e})
                 OK(clReleaseMemObject(mem));

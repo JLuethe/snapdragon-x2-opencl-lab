@@ -9,9 +9,17 @@ exec 9>"$root/lock"
 flock -n 9 || exit 0
 [[ -d "$root/mirror.git" ]] || git init --bare -q "$root/mirror.git"
 remote=https://github.com/ggml-org/llama.cpp.git
-sha=$(git ls-remote --exit-code "$remote" refs/heads/master | cut -f1)
+if [[ ${1:-} == --portable-check ]]; then
+    sha=6a72ead8115d17ffe8d37bd32d49cd1135548f96
+else
+    sha=$(git ls-remote --exit-code "$remote" refs/heads/master | cut -f1)
+fi
 [[ $sha =~ ^[0-9a-f]{40}$ ]]
 out=$root/$sha
+if [[ ${1:-} == --portable-check ]]; then
+    out=$root/portable-$sha
+    test ! -e "$out"
+fi
 mkdir -p "$out"
 if [[ ${1:-} == --changed-only && -s $out/report.txt ]]; then
     ln -sfn "$sha" "$root/latest"
@@ -26,6 +34,11 @@ work=$(mktemp -d "$root/work-XXXXXX")
 trap 'rm -rf "$work"' EXIT
 mkdir "$work/src" "$work/build"
 git -C "$root/mirror.git" archive "$sha" |tar -xf - -C "$work/src"
+if [[ ${1:-} == --portable-check ]]; then
+    for patch in patches/{argsort,address-space,uniform,moe}.patch candidates/{discovery,driver-6a72,shuffle}.patch; do
+        git apply --directory="${work#"$PWD"/}/src" "$patch"
+    done
+fi
 cp upstream-devices.cpp address-test.c "$work/src/"
 box=(bwrap --unshare-all --die-with-parent --new-session --clearenv --setenv PATH /usr/bin
     --setenv HOME /tmp --ro-bind /usr /usr --symlink usr/lib /lib --symlink usr/bin /bin
@@ -73,5 +86,5 @@ else
     printf 'registration=rejected\nops=skipped\n' >>"$out/summary.tmp"
 fi
 mv "$out/summary.tmp" "$out/report.txt"
-ln -sfn "$sha" "$root/latest"
+if [[ ${1:-} != --portable-check ]]; then ln -sfn "$sha" "$root/latest"; fi
 cat "$out/report.txt"

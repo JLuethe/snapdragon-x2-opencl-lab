@@ -35,7 +35,11 @@ kernel void kernel_mul_mm_q4_0_f32_l4_lm(
     const int mr = (tid%(64/TM))*TM, nc = (tid/(64/TM))*TN;
     input = (global float *)((global uchar *)input + offset1) + batch*batch_stride_b;
     dst = (global float *)((global uchar *)dst + offsetd) + batch*batch_stride_d;
+#ifdef LAB_PAD
+    local char4 a[8][65], b[8][65];
+#else
     local char4 a[8][64], b[8][64];
+#endif
     local float da[64], db[64];
     float acc[TN][TM] = {0};
 #if Q4_AFFINE
