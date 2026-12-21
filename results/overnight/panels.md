@@ -30,3 +30,22 @@ Run bash portable-mv.sh and LAB_TIME=1 bash check-q4-cpu.sh inside the external 
 The [64-token control](handoff-new.csv) used the merged portable module a1b437e1. Warm prompt medians were 216.1 ms CPU and 212.5 ms GPU. Copying 2,098,336 bytes took 1.96 ms. The next-token top choice matched but NMSE was 0.000565. Warm [host timings](sync-new.csv) show 9 event waits occupying about 211 ms, zero finishes and 292 launches per round. These waits include device computation. Slot order is read, write, wait, finish, launch. Peak 62.5°C.
 
 The unchanged Vulkan #35275 head d5e0eb68 scored 724.56 vs 727.08 tok/s for its base on Turnip at pp512. The earlier [two pairs](vulkan.csv) also show small fluctuations. Different contexts and control settings preclude a speed ratio against the OpenCL handoff. No long-context GPU runs.
+
+## Follow-up on the same 64 IDs
+
+[Raw handoffs](hybrid64.csv) include a cold round and three warm rounds for each test. Same control model, CPU state transfer and thresholds. Use the lab guard around each command, with the control model and token IDs as the two script arguments.
+
+| Mode | Warm GPU ms | Prompt NMSE | CPU next NMSE | Peak °C |
+|---|---:|---:|---:|---:|
+| vkh · Vulkan #35275 |144.675|0.00117241|0.00099571|54.8|
+| vk32 · disable Vulkan FP16 |200.843|0.00038291|0.00094740|60.2|
+| alloc2 · portable OpenCL |197.942|0.00038732|0.00056543|60.2|
+| mask · reuse OpenCL block mask |214.694|0.00038732|0.00056543|57.9|
+
+Run bash vulkan-handoff.sh, then set GGML_VK_DISABLE_F16=1 for the separate precision control. Default Vulkan failed the 0.001 prompt gate even with both top choices correct. Disabling FP16 passed narrowly. Its median CPU prompt was 211.734 ms and median state transfer 2.349 ms. A single history cannot establish general accuracy.
+
+Run bash sync-control.sh for alloc2. Build the isolated module using python3 mask-cache.py and use LAB_MASK_CACHE=1 for mask. The instrumented clCreateBuffer count fell from 16 allocations totaling 128 bytes each round to one eight-byte allocation on the first round and zero warm allocations. This failed to produce a timing win. The prototype retains the first in-order queue until thread exit. Only use it in a disposable single-model process.
+
+## Fused RMS and Q8 packing
+
+Run bash fuse-pack.sh under the guard. The [six shapes](fusion.csv) use 3 or 64 input rows, widths 1024, 2048 or 4096, a zero row and deterministic signed gains. Each shape compares the packed input to the integer matrix kernel byte for byte against separate RMS, gain and packing. All matched. Six alternating batches of 12 iterations per variant gave medians of 40.84 → 31.25 μs for 64×2048 and 70.70 → 50.34 μs for 64×4096. Peak 50.2°C. This removes an intermediate FP32 write and read. Downstream GEMM and model execution are outside this timing.

@@ -19,6 +19,7 @@ extern "C" cl_command_queue clCreateCommandQueue(cl_context ctx, cl_device_id de
 extern "C" cl_mem clCreateBuffer(cl_context ctx, cl_mem_flags flags, size_t bytes, void *host, cl_int *err) {
     NEXT(clCreateBuffer);
     cl_mem mem = next(ctx, flags, bytes, host, err);
+    if (mem && active.load()) { ++buffers; buffer_bytes+=bytes; }
     if (collecting && mem) {
         ++allocs;
         allocated += bytes;

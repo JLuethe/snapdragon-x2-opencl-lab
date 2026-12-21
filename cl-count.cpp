@@ -9,12 +9,14 @@
 #include <cstdlib>
 
 #define NEXT(fn) static auto next = reinterpret_cast<decltype(&fn)>(dlsym(RTLD_NEXT, #fn)); if (!next) std::abort()
-#include "cl-events.h"
+
 
 static std::atomic<uint64_t> counts[7]{};
 // Aggregate host call residence times. Never add a queue fence for timing.
 static const bool measure_sync = std::getenv("LAB_SYNC_PROFILE") != nullptr;
 static std::atomic<bool> active{false};
+static std::atomic<uint64_t> buffers{}, buffer_bytes{}, views{};
+#include "cl-events.h"
 static std::atomic<uint64_t> durations[5]{}, calls[5]{};
 struct Scope {
     using Clock = std::chrono::steady_clock;
@@ -32,6 +34,9 @@ struct Scope {
 extern "C" void lab_snapshot(uint64_t *out) {
     if (measure_sync) {
         if (active.exchange(false)) {
+            std::fprintf(stderr,"buffers,%llu,%llu,%llu\n",
+                (unsigned long long)buffers.exchange(0),(unsigned long long)buffer_bytes.exchange(0),
+                (unsigned long long)views.exchange(0));
             for (int i=0;i<5;++i)
                 std::fprintf(stderr,"sync,%d,%llu,%llu\n",i,
                     (unsigned long long)calls[i].exchange(0),(unsigned long long)durations[i].exchange(0));
@@ -79,4 +84,11 @@ extern "C" cl_int clEnqueueNDRangeKernel(cl_command_queue queue, cl_kernel kerne
     if (clGetKernelInfo(kernel, CL_KERNEL_FUNCTION_NAME, sizeof s.name, s.name, nullptr)) std::abort();
     pending.push_back(s);
     return CL_SUCCESS;
+}
+extern "C" cl_mem clCreateSubBuffer(cl_mem buffer, cl_mem_flags flags,
+        cl_buffer_create_type type, const void *info, cl_int *err) {
+    NEXT(clCreateSubBuffer);
+    cl_mem m=next(buffer,flags,type,info,err);
+    if(m && active.load()) ++views;
+    return m;
 }

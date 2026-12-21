@@ -9,6 +9,7 @@ test "$(stat -c %s "$model")" = 773025920
 test "$(wc -w <"$ids")" = 64
 lib="$PWD/.lab/host/bin"
 module="$PWD/.lab/opencl-a1b437e1217a3452d2dcfd073f135da3ca791fa6/portable-build/bin/libggml-opencl.so"
+if [[ ${LAB_MASK_CACHE:-0} == 1 ]];then module="$PWD/.lab/mask-cache/libggml-opencl.so";fi
 test -f "$module"
 tmp=$(mktemp -d .lab/sync-XXXXXX)
 echo "temporary directory $tmp" >&2
