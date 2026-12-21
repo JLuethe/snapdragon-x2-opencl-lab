@@ -99,3 +99,15 @@ Run `bash sme-iq-graph.sh FRESH_ABSOLUTE_DIRECTORY` from this project with H and
 | IQ4_XS | 3.37× | 3.06× |
 
 These [ratios](results/sme-iq-graph.csv) compare against stock natural-layout execution of these small graphs. They exclude weight loading, entire-model scheduling and sampling. The candidate packs weights inside each call. Production qualification still needs model checks, longer sustained tests and broader operator coverage.
+
+## Four-worker scheduling
+
+Run `ROUNDS=15000 bash sme-workers.sh FRESH_ABSOLUTE_DIRECTORY` with H and V1 exported. The fixture repeatedly multiplies 96 IQ4_NL weight tiles by a shared Q8_0 activation tile, K=1536. Each worker runs on one fixed CPU with utilization cap 340. Linux cpu_capacity values were 584 on CPUs 0–3 and 1024 on 6–9. Each placement rotates and reverses the order of equal static, capacity-weighted static and atomic single-tile assignments. All 135,000 measured iterations completed 96 tiles and matched the first static output byte for byte.
+
+| Placement | Equal median | Dynamic median | Median paired throughput change |
+|---|---:|---:|---:|
+| 0, 1, 6, 7 | 691.88 µs | 638.16 µs | +8.37% |
+| 0–3 | 628.39 µs | 631.15 µs | −0.42% |
+| 6–9 | 582.61 µs | 590.42 µs | −1.31% |
+
+[Full summary](results/sme-workers.csv) includes the first and last 10% of each series, p95 and actual tile counts. Capacity weighting improved mixed placement by only 1.62%. Dynamic assignment averaged around 21 tiles per smaller worker and 27 per larger worker. Equal division on 6–9 had the best static median to within 0.1% of capacity weighting, which gives identical boundaries there. Prefer a single cluster for this workload. Dynamic scheduling makes sense when mixing clusters. Durations were 33.03, 29.83 and 27.63 seconds respectively. Peak 45.1°C. This is sustained operator testing at capped utilization. Whole-model thermal behavior remains unmeasured.
