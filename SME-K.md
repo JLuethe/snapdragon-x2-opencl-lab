@@ -53,3 +53,20 @@ The [selector](results/shape-selection.csv) requires exact equality and at least
 The [ZA check](results/za-fill.csv) runs the actual four-tile SME outer product with ones in valid rows and zeros in padding. Both aligned prompt cases filled every cell. The 33 by 35 case had 1,155 useful cells out of 4,096, spanning nine of sixteen tiles. A padded width-one control filled 3.125%. This measures useful outputs, without a cycle or hardware occupancy counter.
 
 Run sme-shapes.sh with a fresh N directory after building the isolated kpanel library. Run sme-select.py on the saved CSV. Compile sme-occupancy.c with clang -march=armv9-a+sme -O3 -lm and run on one core through the guard.
+
+## Batched IQ4 tiles
+
+The [32 × 32 kernel](sme-iq.c) packs natural GGML blocks and executes eight integer products per SME streaming region. The serial control uses the same packing and reduction with eight separate regions. Both matched the b12973 ARM single-row dots on all 49,152 outputs, including zero rows. Equality here ignores signed zero.
+
+| Inner dimension | IQ4_NL × Q8_0 | IQ4_XS × Q8_K |
+|---:|---:|---:|
+| 256 | 1.141× | 1.135× |
+| 1536 | 1.166× | 1.141× |
+| 2048 | 1.145× | 1.150× |
+| 4096 | 1.131× | 1.149× |
+
+Each entry is the median of six paired serial/batched time ratios. [Raw results](results/sme-iq.csv) include packing, exclude input quantization and rotate the order across trials. Each measurement averages 12 calls after a warmup round. Core 6, utilization clamp 340, sampled peak 42.4°C. These are tile measurements only. Full inference and upstream repacking comparisons remain open.
+
+The earlier NL panel's single-block test missed rounding differences on longer rows. That panel differed on 17,986 of 24,576 NL outputs here. Even adding adjacent terms in pairs changed 317 of the first 1,024 values when both products were rounded separately. The pinned ARM implementation rounds the second product, fuses the first into it and then adds the pair to the running sum. The new kernel explicitly follows this order. XS uses one fused update per superblock.
+
+Run `bash sme-iq.sh FRESH_DIRECTORY` here with H exported to the HexEngine lab checkout and V1 pointing to the b12973 tree with CPU libraries under build/bin. The harness uses Clang with contraction enabled within expressions, the lab guard and the existing SME vector-length check. Only full tiles with K divisible by 256 are covered.
