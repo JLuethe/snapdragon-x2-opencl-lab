@@ -59,11 +59,18 @@ int main(int argc,char **argv){
                 check(!data.empty() && llama_state_seq_get_data(r.ctx,data.data(),data.size(),0)==data.size());
                 return data;
             };
+            const bool audit=std::getenv("LAB_VERIFY_RESTORE")!=nullptr;
+            auto positions=[&](run &r,int length){
+                auto mem=llama_get_memory(r.ctx);
+                check(llama_memory_seq_pos_min(mem,0)==0);
+                check(llama_memory_seq_pos_max(mem,0)==length-1);
+            };
             auto restore=[&](const std::vector<uint8_t>&data){
                 cpu.clear();
                 check(llama_state_seq_set_data(cpu.ctx,data.data(),data.size(),0)==data.size());
+                if(audit)positions(cpu,n);
             };
-            auto base=steps?save(cpu):std::vector<uint8_t>{};
+            auto base=(steps||audit)?save(cpu):std::vector<uint8_t>{};
             auto next=cpu.eval({top(ref)},n);
             t=clock_type::now();
             auto other=gpu.eval(ids,0);
@@ -74,6 +81,21 @@ int main(int argc,char **argv){
             restore(state);
             double transfer=elapsed(t);
             auto follow=cpu.eval({top(ref)},n);
+            if(audit){
+                positions(cpu,n+1);
+                positions(gpu,n);
+                restore(base);
+                check(cpu.eval({top(ref)},n)==next);
+                restore(state);
+                check(cpu.eval({top(ref)},n)==follow);
+                auto margin=[](const std::vector<float>& v){
+                    const int first=top(v);
+                    float second=-INFINITY;
+                    for(int j=0;j<(int)v.size();j++)if(j!=first)second=std::max(second,v[j]);
+                    return v[first]-second;
+                };
+                fprintf(stderr,"restore,%d,%.9g,%.9g,%.9g,%.9g\n",index,margin(ref),margin(other),margin(next),margin(follow));
+            }
             int count=0,prefix=0,exact=-1;
             if(steps){
                 restore(base);

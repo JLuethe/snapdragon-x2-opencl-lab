@@ -1,0 +1,7 @@
+model,matrix,format,k,rows,columns,default_nmse,fp32_nmse,changed
+Cascade-V2a,blk.0.ssm_out.weight,q8_0,4096,2688,1,1.317253284e-05,1.317253284e-05,0
+Cascade-V2a,blk.0.ssm_out.weight,q8_0,4096,2688,16,9.99984359e-05,1.393828547e-05,43008
+Cascade-V2a,blk.0.ssm_out.weight,q8_0,4096,2688,64,0.0001009432892,1.424961313e-05,172032
+Cascade-V2a,blk.3.ffn_up_shexp.weight,q8_0,2688,3712,1,1.184593314e-05,1.184593314e-05,0
+Cascade-V2a,blk.3.ffn_up_shexp.weight,q8_0,2688,3712,16,7.246850325e-05,1.425830746e-05,49664
+Cascade-V2a,blk.3.ffn_up_shexp.weight,q8_0,2688,3712,64,7.224504885e-05,1.419876775e-05,198656

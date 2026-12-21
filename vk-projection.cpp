@@ -47,7 +47,22 @@ static std::vector<float> eval(ggml_backend_t be,const Matrix &a,const std::vect
     ggml_backend_tensor_set(v,x.data(),0,x.size()*4);
     std::vector<float> out(n*a.m);
     check(ggml_backend_graph_compute(be,graph)==GGML_STATUS_SUCCESS);
-    if(std::getenv("LAB_TIMED")){
+    if(std::getenv("LAB_TRANSFERS")){
+        auto reference=out;
+        ggml_backend_tensor_get(y,reference.data(),0,reference.size()*sizeof(float));
+        double samples[7];
+        for(double &time:samples){
+            auto start=std::chrono::steady_clock::now();
+            ggml_backend_tensor_set(v,x.data(),0,x.size()*sizeof(float));
+            check(ggml_backend_graph_compute(be,graph)==GGML_STATUS_SUCCESS);
+            ggml_backend_tensor_get(y,out.data(),0,out.size()*sizeof(float));
+            ggml_backend_synchronize(be);
+            time=std::chrono::duration<double,std::micro>(std::chrono::steady_clock::now()-start).count();
+            check(out==reference);
+        }
+        std::sort(samples,samples+7);
+        duration=samples[3];
+    }else if(std::getenv("LAB_TIMED")){
         double samples[7];
         for(double &time:samples){
             auto start=std::chrono::steady_clock::now();
@@ -63,7 +78,7 @@ static std::vector<float> eval(ggml_backend_t be,const Matrix &a,const std::vect
     return out;
 }
 int main(int argc,char **argv){
-    check(argc>=4);
+    check(argc>=4 && (!std::getenv("LAB_TRANSFERS") || std::getenv("LAB_TIMED")));
     ggml_backend_load_all();
     bool cl=std::getenv("LAB_CL")!=nullptr;
     auto dev=ggml_backend_dev_by_name(cl?"GPUOpenCL":"Vulkan0");check(dev);
@@ -78,10 +93,12 @@ int main(int argc,char **argv){
         for(int n:{1,16,64}){
             std::vector<float> x(n*w.k);
             for(auto &f:x)f=(int(rng()%4097)-2048)/1024.f;
-            auto ref=eval(host,w,x,false);
+            const bool reverse=std::getenv("LAB_REVERSE")!=nullptr;
+            auto ref=eval(reverse?be:host,w,x,reverse && !cl && std::getenv("LAB_ACC32"));
             double cpu=duration;
-            auto a=eval(be,w,x,!cl && std::getenv("LAB_ACC32"));
+            auto a=eval(reverse?host:be,w,x,!reverse && !cl && std::getenv("LAB_ACC32"));
             double gpu=duration;
+            if(reverse){ref.swap(a);std::swap(cpu,gpu);}
             auto b=cl || std::getenv("LAB_TIMED")?a:eval(be,w,x,true);
             double power=0,ea=0,eb=0;
             int changed=0;

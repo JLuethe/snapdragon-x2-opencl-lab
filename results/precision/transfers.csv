@@ -1,0 +1,13 @@
+order,model,matrix,format,k,rows,columns,backend,cpu_us,gpu_us,nmse
+forward,Cascade-V2a,blk.0.ssm_out.weight,q8_0,4096,2688,1,OpenCL,291.98,457.30,1.317253284e-05
+forward,Cascade-V2a,blk.0.ssm_out.weight,q8_0,4096,2688,16,OpenCL,2572.94,1930.28,1.389786086e-05
+forward,Cascade-V2a,blk.0.ssm_out.weight,q8_0,4096,2688,64,OpenCL,10103.64,3160.86,1.419872166e-05
+forward,Cascade-V2a,blk.0.ssm_out.weight,q8_0,4096,2688,1,Vulkan,7003.61,304.69,1.317253284e-05
+forward,Cascade-V2a,blk.0.ssm_out.weight,q8_0,4096,2688,16,Vulkan,2550.70,836.00,9.99984359e-05
+forward,Cascade-V2a,blk.0.ssm_out.weight,q8_0,4096,2688,64,Vulkan,10090.25,1343.24,0.0001009432892
+reverse,Cascade-V2a,blk.0.ssm_out.weight,q8_0,4096,2688,1,OpenCL,285.78,463.81,1.317253284e-05
+reverse,Cascade-V2a,blk.0.ssm_out.weight,q8_0,4096,2688,16,OpenCL,2548.72,5246.77,1.389786086e-05
+reverse,Cascade-V2a,blk.0.ssm_out.weight,q8_0,4096,2688,64,OpenCL,10098.64,9728.38,1.419872166e-05
+reverse,Cascade-V2a,blk.0.ssm_out.weight,q8_0,4096,2688,1,Vulkan,302.61,288.49,1.317253284e-05
+reverse,Cascade-V2a,blk.0.ssm_out.weight,q8_0,4096,2688,16,Vulkan,2558.72,804.70,9.99984359e-05
+reverse,Cascade-V2a,blk.0.ssm_out.weight,q8_0,4096,2688,64,Vulkan,10075.05,1281.47,0.0001009432892

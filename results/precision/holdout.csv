@@ -1,0 +1,101 @@
+id,cohort,failing_modes,error_rank_order,worst_nmse,selected_pass
+0,fit,ordinary,ordinary hundred ffn100 first100 attn100 full32-hundred,0.0009546021342,1
+1,fit,ordinary first100 attn100 ffn100,first100 attn100 ordinary ffn100 hundred full32-hundred,0.001937479302,1
+2,fit,ordinary,ordinary ffn100 first100 attn100 hundred full32-hundred,0.001025646484,1
+3,fit,first100,first100 ordinary attn100 ffn100 full32-hundred hundred,0.001463283694,1
+4,fit,ordinary first100,ordinary first100 attn100 full32-hundred ffn100 hundred,0.002832836566,1
+5,fit,first100 hundred full32-hundred,first100 ordinary ffn100 attn100 full32-hundred hundred,0.0008746941756,0
+6,fit,ordinary first100 attn100 ffn100 hundred,hundred first100 ffn100 ordinary attn100 full32-hundred,0.001656178053,0
+7,fit,ordinary,ordinary ffn100 first100 attn100 hundred full32-hundred,0.001375477189,1
+8,fit,,ordinary first100 ffn100 full32-hundred attn100 hundred,0.0007379944494,1
+9,fit,first100,first100 ordinary ffn100 attn100 hundred full32-hundred,0.001178883925,1
+10,fit,ffn100,ffn100 first100 ordinary attn100 full32-hundred hundred,0.0010918593,1
+11,fit,ordinary first100 attn100 ffn100 hundred full32-hundred,ordinary first100 ffn100 attn100 full32-hundred hundred,0.00197705759,0
+12,fit,ordinary first100 attn100 ffn100 hundred full32-hundred,first100 hundred attn100 ordinary ffn100 full32-hundred,0.004271205023,0
+13,fit,ordinary first100 attn100 ffn100 hundred,attn100 hundred ffn100 ordinary first100 full32-hundred,0.003781722456,0
+14,fit,,first100 ordinary ffn100 attn100 hundred full32-hundred,0.0009628009721,1
+15,fit,,attn100 first100 ffn100 ordinary full32-hundred hundred,0.0009493358579,1
+16,fit,ordinary,ordinary attn100 first100 full32-hundred ffn100 hundred,0.001262430063,1
+17,fit,ordinary first100 ffn100,ffn100 ordinary first100 attn100 full32-hundred hundred,0.001523640047,1
+18,fit,,first100 ordinary ffn100 attn100 hundred full32-hundred,0.0005668676468,1
+19,fit,ordinary first100 attn100 ffn100,first100 ffn100 attn100 ordinary hundred full32-hundred,0.001870814623,1
+20,fit,,attn100 hundred first100 full32-hundred ordinary ffn100,0.000324688569,1
+21,fit,first100,first100 ffn100 ordinary attn100 hundred full32-hundred,0.001100156328,1
+22,fit,ordinary first100 attn100 ffn100 hundred full32-hundred,first100 ffn100 ordinary hundred full32-hundred attn100,0.004959816275,0
+23,fit,ordinary first100 attn100 ffn100 hundred full32-hundred,full32-hundred ordinary first100 hundred ffn100 attn100,0.001459478996,0
+24,fit,,hundred ffn100 first100 ordinary attn100 full32-hundred,0.0006062389105,1
+25,fit,,ordinary first100 ffn100 full32-hundred hundred attn100,0.0007889415876,1
+26,fit,first100,first100 ordinary ffn100 attn100 hundred full32-hundred,0.00109084783,1
+27,fit,ordinary first100,ordinary attn100 first100 ffn100 hundred full32-hundred,0.001002914314,1
+28,fit,,first100 ordinary attn100 hundred ffn100 full32-hundred,0.0007555818039,1
+29,fit,attn100,first100 ordinary ffn100 attn100 full32-hundred hundred,0.0008035382797,1
+30,fit,,ffn100 first100 attn100 ordinary full32-hundred hundred,0.0008316820266,1
+31,fit,first100,first100 ordinary attn100 ffn100 full32-hundred hundred,0.001015082468,1
+32,fit,,hundred first100 attn100 full32-hundred ordinary ffn100,0.0009974428585,1
+33,fit,ordinary first100 attn100,first100 ordinary attn100 ffn100 full32-hundred hundred,0.001803565938,1
+34,fit,ordinary first100 ffn100,ordinary first100 ffn100 attn100 hundred full32-hundred,0.00333389267,1
+35,fit,ordinary first100,first100 ordinary attn100 ffn100 hundred full32-hundred,0.001156859324,1
+36,fit,ordinary first100 attn100 ffn100 hundred full32-hundred,ordinary full32-hundred attn100 first100 hundred ffn100,0.003197569649,0
+37,fit,first100,ordinary attn100 first100 hundred ffn100 full32-hundred,0.0006311717964,1
+38,fit,ordinary first100 attn100 ffn100 hundred full32-hundred,ffn100 first100 full32-hundred ordinary attn100 hundred,0.001517069246,0
+39,fit,ordinary first100 attn100 ffn100 hundred,ordinary first100 attn100 ffn100 hundred full32-hundred,0.002160735915,0
+40,fit,,first100 ordinary ffn100 hundred attn100 full32-hundred,0.0004672610727,1
+41,fit,,first100 attn100 ordinary ffn100 hundred full32-hundred,0.00094020812,1
+42,fit,ordinary first100 attn100,ordinary first100 attn100 ffn100 full32-hundred hundred,0.001268530065,1
+43,fit,,ordinary ffn100 attn100 full32-hundred hundred first100,0.0007557383643,1
+44,fit,ordinary first100 attn100,ordinary attn100 first100 ffn100 hundred full32-hundred,0.002340805921,1
+45,fit,ordinary first100 attn100,ordinary first100 attn100 ffn100 full32-hundred hundred,0.001465056968,1
+46,fit,ffn100 hundred full32-hundred,first100 ordinary attn100 ffn100 hundred full32-hundred,0.00070583727,0
+47,fit,,ordinary first100 ffn100 attn100 full32-hundred hundred,0.0007331818926,1
+48,fit,ordinary first100 attn100 ffn100 hundred full32-hundred,attn100 first100 ordinary hundred ffn100 full32-hundred,0.001969970472,0
+49,fit,,attn100 ordinary first100 ffn100 hundred full32-hundred,0.0005430434981,1
+50,fit,,first100 ffn100 ordinary attn100 full32-hundred hundred,0.0005067516598,1
+51,fit,first100,first100 ordinary ffn100 attn100 full32-hundred hundred,0.001068750343,1
+52,fit,,ordinary first100 attn100 ffn100 hundred full32-hundred,0.0009873911807,1
+53,fit,first100,first100 ordinary attn100 ffn100 full32-hundred hundred,0.001572922979,1
+54,fit,ordinary,ordinary first100 attn100 ffn100 hundred full32-hundred,0.001029699079,1
+55,fit,ordinary,ordinary attn100 first100 ffn100 hundred full32-hundred,0.001391655169,1
+56,fit,attn100,attn100 first100 ordinary ffn100 hundred full32-hundred,0.001064704854,1
+57,fit,ordinary first100 ffn100 full32-hundred,full32-hundred ffn100 first100 ordinary attn100 hundred,0.001858595653,1
+58,fit,ordinary first100 attn100 ffn100 full32-hundred,first100 ordinary attn100 ffn100 full32-hundred hundred,0.001998059005,1
+59,fit,ordinary attn100 ffn100,ordinary ffn100 attn100 first100 hundred full32-hundred,0.001318317682,1
+60,test,ordinary first100 attn100 ffn100 hundred full32-hundred,ordinary first100 ffn100 attn100 full32-hundred hundred,0.001121761671,0
+61,test,,ordinary attn100 first100 ffn100 hundred full32-hundred,0.0006289369599,1
+62,test,first100,first100 ordinary ffn100 attn100 hundred full32-hundred,0.001001583987,1
+63,test,ordinary first100 attn100 ffn100 hundred full32-hundred,attn100 ordinary first100 ffn100 full32-hundred hundred,0.002649295483,0
+64,test,ordinary,ordinary attn100 first100 ffn100 full32-hundred hundred,0.001021327678,1
+65,test,,ordinary first100 ffn100 attn100 full32-hundred hundred,0.0005860904283,1
+66,test,attn100 hundred,hundred attn100 ordinary first100 ffn100 full32-hundred,0.001204318646,0
+67,test,ordinary,ordinary first100 attn100 ffn100 hundred full32-hundred,0.001382646257,1
+68,test,ordinary first100 attn100 ffn100 hundred full32-hundred,attn100 ordinary first100 ffn100 full32-hundred hundred,0.003741923949,0
+69,test,,first100 ordinary attn100 ffn100 hundred full32-hundred,0.0008586005329,1
+70,test,ordinary first100,ordinary first100 attn100 ffn100 full32-hundred hundred,0.001450244427,1
+71,test,ordinary first100 full32-hundred,first100 full32-hundred ordinary attn100 ffn100 hundred,0.00241804392,1
+72,test,ordinary first100 attn100 ffn100 full32-hundred,first100 ffn100 ordinary attn100 full32-hundred hundred,0.002078733152,1
+73,test,ordinary first100 attn100 ffn100 hundred full32-hundred,first100 ordinary ffn100 full32-hundred attn100 hundred,0.004122857802,0
+74,test,ordinary first100 attn100 ffn100,ordinary first100 ffn100 attn100 full32-hundred hundred,0.001756018979,1
+75,test,ordinary ffn100,ffn100 ordinary first100 attn100 hundred full32-hundred,0.001337621972,1
+76,test,attn100,attn100 ordinary first100 full32-hundred hundred ffn100,0.001211392133,1
+77,test,ordinary first100,ordinary first100 ffn100 attn100 full32-hundred hundred,0.001551919231,1
+78,test,,ordinary first100 ffn100 attn100 hundred full32-hundred,0.0009775287669,1
+79,test,ordinary first100 attn100 ffn100 hundred full32-hundred,ordinary hundred first100 ffn100 attn100 full32-hundred,0.002883030236,0
+80,test,,first100 ordinary hundred attn100 ffn100 full32-hundred,0.0003028884859,1
+81,test,ordinary first100 attn100 ffn100 hundred full32-hundred,ordinary first100 ffn100 attn100 hundred full32-hundred,0.0042228578,0
+82,test,ordinary first100 attn100 ffn100 full32-hundred,ordinary first100 attn100 ffn100 full32-hundred hundred,0.002055635032,1
+83,test,ordinary first100 attn100 ffn100 hundred,ordinary first100 ffn100 attn100 hundred full32-hundred,0.003413510859,0
+84,test,attn100,attn100 first100 ordinary ffn100 full32-hundred hundred,0.001245559899,1
+85,test,ordinary first100 ffn100,first100 ffn100 ordinary hundred attn100 full32-hundred,0.001462846281,1
+86,test,,ordinary first100 attn100 ffn100 hundred full32-hundred,0.0007481273942,1
+87,test,,attn100 ordinary first100 ffn100 hundred full32-hundred,0.0005800461099,1
+88,test,,first100 ffn100 ordinary attn100 full32-hundred hundred,0.00058472983,1
+89,test,first100 attn100 hundred full32-hundred,first100 ordinary ffn100 hundred attn100 full32-hundred,0.0007129868352,0
+90,test,ordinary first100,ordinary first100 ffn100 hundred attn100 full32-hundred,0.001283266764,1
+91,test,ordinary first100,first100 ordinary ffn100 attn100 full32-hundred hundred,0.001285672229,1
+92,test,ordinary first100 hundred,first100 ordinary hundred attn100 full32-hundred ffn100,0.001180981655,0
+93,test,ordinary first100 attn100 ffn100 full32-hundred,first100 ordinary ffn100 attn100 full32-hundred hundred,0.001544833449,1
+94,test,,attn100 ordinary first100 ffn100 full32-hundred hundred,0.0006869913233,1
+95,test,ordinary first100 attn100 ffn100 hundred full32-hundred,ffn100 hundred full32-hundred first100 attn100 ordinary,0.003680359946,0
+96,test,ordinary first100 attn100 ffn100 hundred full32-hundred,hundred ffn100 attn100 first100 full32-hundred ordinary,0.002210182746,0
+97,test,,ordinary first100 ffn100 attn100 full32-hundred hundred,0.0008068988438,1
+98,test,ordinary attn100 ffn100,ffn100 ordinary attn100 first100 full32-hundred hundred,0.001304328361,1
+99,test,,ordinary first100 ffn100 attn100 full32-hundred hundred,0.0003298751301,1
