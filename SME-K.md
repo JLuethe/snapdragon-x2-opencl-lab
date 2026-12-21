@@ -70,3 +70,19 @@ Each entry is the median of six paired serial/batched time ratios. [Raw results]
 The earlier NL panel's single-block test missed rounding differences on longer rows. That panel differed on 17,986 of 24,576 NL outputs here. Even adding adjacent terms in pairs changed 317 of the first 1,024 values when both products were rounded separately. The pinned ARM implementation rounds the second product, fuses the first into it and then adds the pair to the running sum. The new kernel explicitly follows this order. XS uses one fused update per superblock.
 
 Run `bash sme-iq.sh FRESH_DIRECTORY` here with H exported to the HexEngine lab checkout and V1 pointing to the b12973 tree with CPU libraries under build/bin. The harness uses Clang with contraction enabled within expressions, the lab guard and the existing SME vector-length check. Only full tiles with K divisible by 256 are covered.
+
+## Reusing packed weights
+
+The new CPU fixture stores the weight side of 32 × 32 SME tiles and repacks inputs for each call. It compares cached and fresh weights, with the initial packing cost reported separately. The bank is local to the experiment. A changed weight, format or K requires a rebuild. Storage is substantial. For K=4096 the Q8_0 and IQ4_NL fixture reserves 184,320 bytes for one bank, compared with 139,264 or 73,728 bytes of source blocks. Avoid whole-model expansion.
+
+The b12973 two-row Q8_0 ARM reference uses separate multiply and add instructions. A fused first attempt changed 928 values counting both paths in the warmup. The revised code uses separate operations with FP contraction disabled. IQ4_NL retains its explicit fused pair. The existing IQ4_XS kernel now packs the two operands independently and can reuse its immutable weight panels. The shared stripe accumulator was renamed to avoid a collision with the panel fixture.
+
+| Weight | First run, median gain range across K | Second run |
+|---|---:|---:|
+| Q8_0 | +17.71% to +19.77% | +15.74% to +17.40% |
+| IQ4_NL | +17.92% to +20.37% | +5.33% to +13.38% |
+| IQ4_XS | −5.12% to +24.67% | +22.73% to +24.58% |
+
+[Bank run 1](results/sme-bank-71/bank3.csv) and [run 2](results/sme-bank-71/bank-repeat.csv) use 8 changing input tiles per K with fixed weights. [IQ run 1](results/sme-bank-71/iq-cache2.csv) and [run 2](results/sme-bank-71/iq-repeat.csv) rebuild weights per trial and reuse them for the timed inner calls. Only XS uses cached_us in the IQ runs. K=4096 XS changed sign between runs. Results include outliers. All measured fresh and cached candidates matched the pinned ARM dot products numerically. The older prior_us panel remains a negative control. No speedup over full upstream inference has been established.
+
+Run `bash sme-bank-check.sh FRESH_DIRECTORY` and `bash sme-iq.sh ANOTHER_FRESH_DIRECTORY` with H and V1 exported. Both run one guarded process at a time on core 6 with clamp 340. Measured tile runs peaked at 43.6°C. The Q8_0 test requires the pinned i8mm-enabled build. Reported gains are median paired fresh time divided by cached time minus one. They exclude model loading, quantization and the initial weight packing cost.

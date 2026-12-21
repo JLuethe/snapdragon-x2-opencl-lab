@@ -117,3 +117,5 @@ X2_SME_PAIR=1 bash sme-stripe-model.sh "$D" gate performance
 X2_SME_PAIR=1 bash sme-stripe-model.sh "$D" bench performance
 bash "$H/scripts/isolated-run.sh" "$D/model-report" 2 1 35 taskset -c 0 python3 sme-stripe-report.py "$D" --paired
 ```
+
+The [additional Qwen3 8B gate](sme-qwen3.sh) takes the verified paired Qwen2.5 workspace and uses the same numeric token histories. The stock run stopped on 11.05% application-slice memory pressure after 6.21 seconds, sampled peak 44.4°C. The candidate never ran. No OOM kill and no retry. Resolve system pressure before scheduling a supervised attempt. No Qwen3 result is claimed.

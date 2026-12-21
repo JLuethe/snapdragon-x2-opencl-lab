@@ -17,3 +17,9 @@ for fmt in ('IQ4_NL','IQ4_XS'):
         prior = [float(r['prior_us'])/float(r['batch_us']) for r in group]
         print(fmt,k,*(round(x,3) for x in [median(ratios),min(ratios),max(ratios),median(prior)]),
               sum(int(r['prior_changed']) for r in group))
+for k in (256,1536,2048,4096):
+    xs=[r for r in rows if r['format']=='IQ4_XS' and int(r['k'])==k]
+    if 'cached_us' in xs[0]:
+        assert all(int(r['cached_changed'])==0 and float(r['cached_us'])>0 for r in xs)
+        gains=[100*(float(r['batch_us'])/float(r['cached_us'])-1) for r in xs]
+        print('IQ4_XS cache',k,*(round(x,3) for x in (median(gains),min(gains),max(gains))))

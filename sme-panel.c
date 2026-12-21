@@ -17,7 +17,7 @@ static float fp(const unsigned char *p){_Float16 x; memcpy(&x,p,2); return x;}
 static int bytes(int fmt){return fmt==F_Q8?34:fmt==F_K?144:18;}
 
 __arm_new("za") __arm_locally_streaming
-static __attribute__((noinline)) void product(Panel left,Panel right,Dot out) {
+static __attribute__((noinline)) void product(const Panel left,const Panel right,Dot out) {
     svbool_t p=svptrue_b8();
     svzero_za();
     for(int j=0;j<8;j++) {
