@@ -1,5 +1,7 @@
 # SME Q4_K and IQ4_XS with Q8_K inputs
 
+See the [new repacked SME path](SME-REPACK.md) for model-level results with upstream decoding retained. The original unrepacked trials below remain as controls.
+
 The tile consumes real Q8_K superblocks including the FP32 scale and 16 signed partial sums. It reconstructs the six-bit scaling fields from Q4_K or IQ4_XS, uses four ZA tiles for 32 by 32 integer products and accumulates integer scale and minimum contributions over 256 values. For Q4_K the minimum term must be subtracted **before** adding the dot term in each superblock to match the ARM single-row kernel.
 
 The initial reference test omitted ggml_cpu_init and produced invalid comparisons. After initialization, applying the dot term first still changed 463 of 1,024 outputs on the first tile. Reversing those two operations gave zero differing values across [24,576 outputs](results/sme-k.csv) including zero rows, four seeded trials at each inner dimension 256, 1280 and 2304, both formats. This is numerical equality on these inputs, without a signed-zero bit comparison.

@@ -1,0 +1,45 @@
+# Faster Qwen2.5 prompt processing with SME and upstream repacking
+
+On this X2-90 laptop, a private CPU backend increased median paired prompt throughput by **13.3% on cores 6–9** over b12973 with repacking enabled. Decode continued to use upstream code. No system or default libraries changed.
+
+## Model results
+
+Qwen2.5 1.5B Q4_K_M, 128 prompt tokens and eight generated tokens measured separately with llama-bench. Four alternating pairs per group, one measured sample per process after standard warmup. Both configurations use four threads, FP16 KV, batch and microbatch 128, no GPU layers and CPU repacking. [Individual observations](results/sme-repack-model.csv) include the slower first candidate run. Changes are medians of the four paired ratios.
+
+| Cores and utilization cap | Phase | Stock median tok/s | SME median tok/s | Paired change | Paired range |
+|---|---|---:|---:|---:|---:|
+| 0–3 at 380 | pp128 | 76.13 | 102.39 | +34.49% | −8.60% to +35.68% |
+| 0–3 at 380 | tg8 | 32.87 | 32.81 | −0.22% | −11.81% to +0.05% |
+| 6–9 at 340 | pp128 | 87.94 | 99.66 | +13.33% | +10.59% to +14.46% |
+| 6–9 at 340 | tg8 | 41.90 | 41.89 | −0.11% | −0.47% to +0.54% |
+
+The first 0–3 candidate process slowed down in both phases. The cause is unknown. Peak 52.3°C. These trials compare each implementation at the same cap. They do not describe uncapped performance, other models or sustained generation.
+
+## Why it worked
+
+The [earlier panel](SME-K.md) required disabling repacking and changed many floats versus the repacked path. Compiling that panel with floating-point contraction disabled [removed all observed prompt differences](results/sme-separate.csv) but left a speed deficit. A fully streaming reduction was also slow. The [new kernel](sme-k-stripe.c) reads already packed Q4_K_8x8 weights and Q8_K_4x8 activations. It groups eight integer products in a single streaming region, uses NEON for scale and minimum reductions, and reuses a weight block for up to 128 columns. The subtraction and addition remain separate. No duplicate weight bank is required.
+
+The [builder](sme-stripe-build.py) inserts a hook after the existing repack quantization barrier. It is specific to revision 59b716523f1ba73be12a9f0f51eb4c072b7fa523 and a uniform 512-bit SME streaming vector length on all workers, with SME I8I32 and enough thread stack for roughly 400 KiB of local scratch. The laboratory switch is presence-based. Set X2_SME_REPACK=1 to enable and unset it to disable. Keep environment and vector lengths fixed while workers run. Use the original kernel for unsupported shapes, other formats and generation. This prototype is unsuitable for unvalidated CPU layouts or small stacks.
+
+## Correctness evidence
+
+- [20 graph shapes](results/sme-repack-graphs.csv) gave zero numerically changed outputs across four pairs each. The 15 eligible prompt shapes had 1.35–1.81× median throughput. The earlier shape selection criterion of exact equality and a 10% gain passed on all three training matrices and both additional matrices. All shapes were already known during optimization. Tracing was enabled only for this graph check and correctness runs.
+- [40 extra cases](results/sme-repack-edges.csv) included three workers, widths 1, 2, 31, 32, 33, 64, 96 and 160, zero and constant rows, and inner sizes 256 through 9472. All output comparisons matched, with 60 instrumented dispatches over warmup and measured calls. This includes fallback cases.
+- Two model checks compared the unmodified library to the isolated version. Each processed 64 control IDs, 128 prose IDs and 128 code IDs with eight greedy decisions each. All 24 full vectors per check matched byte for byte, including all 151,936 scores per vector. The 0–3 check used Q8 KV and the 6–9 check used FP16 KV. Each recorded 498 eligible dispatches. Wider prompt sets remain necessary.
+
+## Reproduce
+
+Use the guarded X2 workspace with H pointing to the HexEngine lab, V1 to the pinned CPU build parent and D to a fresh absolute path. The scripts use the existing local model, compilation database, build objects and the lab's isolated runner. Only the new private directory receives build artifacts.
+
+```bash
+set -e
+bash sme-stripe-check.sh "$D"
+bash sme-stripe-edge.sh "$D"
+bash sme-stripe-model.sh "$D" gate
+bash sme-stripe-model.sh "$D" bench
+bash sme-stripe-model.sh "$D" gate performance
+bash sme-stripe-model.sh "$D" bench performance
+bash "$H/scripts/isolated-run.sh" "$D/summary" 2 1 30 taskset -c 0 python3 sme-stripe-report.py "$D"
+```
+
+The graph, edge and model checks use distinct private output directories. Read the report CSV in the summary directory's out file and paired statistics in its log. Preserve any failed case and stop before increasing workload size.

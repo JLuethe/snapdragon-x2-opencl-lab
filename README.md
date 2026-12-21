@@ -182,4 +182,6 @@ The original lab code and documentation are available under the [MIT License](LI
 For material derived from llama.cpp, see the [ggml authors’ MIT notice](LICENSE.llama.cpp).
 Third-party dependencies and models retain their own licenses.
 
+[Q4_K SME with upstream weight repacking](SME-REPACK.md)
+
 [SME, portable subgroup and Vulkan controls](results/overnight/panels.md)
