@@ -22,6 +22,7 @@ preamble = """
 #include <cstdlib>
 #include <cstdio>
 extern "C" int x2_stripe_available(void);
+extern "C" void x2_stripe_pair(const unsigned char*,const unsigned char*,float*,int,int,int,int,int);
 extern "C" void x2_stripe(const unsigned char*,const unsigned char*,float*,int,int,int,int,int);
 """
 at=text.index("        ggml_barrier(params->threadpool);",text.index("    void forward_mul_mat("))
@@ -35,7 +36,8 @@ hook=r"""
             std::getenv("X2_SME_REPACK") && x2_stripe_available()) {
             if (!ith && std::getenv("X2_SME_TRACE"))
                 std::fprintf(stderr,"stripe,%lld,%lld,%lld\n",(long long)ne01,(long long)ne00,(long long)ne11);
-            x2_stripe((const unsigned char *)src0->data,(const unsigned char *)wdata,
+            const auto stripe = std::getenv("X2_SME_PAIR") ? x2_stripe_pair : x2_stripe;
+            stripe((const unsigned char *)src0->data,(const unsigned char *)wdata,
                       (float *)dst->data,ne01,ne11,ne00,ith,nth);
             return;
         }

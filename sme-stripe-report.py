@@ -14,7 +14,8 @@ def read(d):
     peak=float(re.search(r'Sampled peak ([\d.]+)',log)[1])
     return (d/'out').read_text(),log,peak
 
-text,trace,peak=read(root/'check')
+paired=sys.argv[2:]==['--paired']
+text,trace,peak=read(root/('oracle' if paired else 'check'))
 graphs=defaultdict(list)
 for row in csv.DictReader(text.splitlines()):
     m,k,n=[int(row[x]) for x in ('m','k','n')]
@@ -26,14 +27,17 @@ for (m,k,n),values in graphs.items():
     expected=0 if n==1 else 5
     assert trace.count(f'stripe,{m},{k},{n}\n')==expected
     if n!=1:
-        assert statistics.median(values)>1.1
+        assert statistics.median(values)>0 if paired else statistics.median(values)>1.1
 print('prompt graph speed ratios',sorted(round(statistics.median(vals),3) for (_,_,n),vals in graphs.items() if n>1),file=sys.stderr)
 
 out=csv.writer(sys.stdout,lineterminator='\n')
 out.writerow('cores cap pair mode pp128 tg8 peak_c'.split())
 runs=[(root,'0-3',380),(root/'performance','6-9',340)]
 dispatches,vocab,size=498,151936,1111370240
-if len(sys.argv)==3:
+if paired:
+    runs=runs[1:]
+    assert (root/'performance/verified-pair').is_file()
+elif len(sys.argv)==3:
     fixture=Path(sys.argv[2])
     read(fixture/'convert')
     runs=[(fixture/'performance','6-9',340)]

@@ -70,8 +70,7 @@ static void weight_block(const unsigned char *w,int nb,Weights *a){
         }
     }
 }
-__arm_new("za") __arm_locally_streaming
-static __attribute__((noinline)) void batch_dot(const Inputs *x,const Weights *w,Dot dots[8]){
+static inline __attribute__((always_inline)) void dot_body(const Inputs *x,const Weights *w,Dot dots[8]) __arm_streaming __arm_inout("za") {
     svbool_t p=svptrue_b8(),q=svptrue_b32();
     for(int k=0;k<8;k++){
         svzero_za();
@@ -89,9 +88,17 @@ static __attribute__((noinline)) void batch_dot(const Inputs *x,const Weights *w
         }
     }
 }
-static inline void superblock(const Inputs *x,const Weights *w,float out[32][32]){
-    Dot dots[8];
-    batch_dot(x,w,dots);
+__arm_new("za") __arm_locally_streaming
+static __attribute__((noinline)) void batch_dot(const Inputs *x,const Weights *w,Dot dots[8]){
+    dot_body(x,w,dots);
+}
+// Two prompt tiles share a weight block and a single streaming region.
+__arm_new("za") __arm_locally_streaming
+static __attribute__((noinline)) void pair_dot(const Inputs *x,int stride,const Weights *w,Dot dots[2][8]){
+    dot_body(x,w,dots[0]);
+    dot_body(x+stride,w,dots[1]);
+}
+static inline void accumulate(const Inputs *x,const Weights *w,const Dot dots[8],float out[32][32]){
     for(int i=0;i<32;i++)for(int j=0;j<32;j+=4){
         int32x4_t acc=vdupq_n_s32(0),bias=vdupq_n_s32(0);
 #pragma clang loop unroll(full)
@@ -105,7 +112,7 @@ static inline void superblock(const Inputs *x,const Weights *w,float out[32][32]
         vst1q_f32(out[i]+j,vaddq_f32(u,vmulq_f32(a,vcvtq_f32_s32(acc))));
     }
 }
-void x2_stripe(const unsigned char *w,const unsigned char *x,float *dst,int m,int n,int k,int ith,int nth){
+static void stripe_impl(int paired,const unsigned char *w,const unsigned char *x,float *dst,int m,int n,int k,int ith,int nth){
     const int nb=k/256;
     enum {MaxBatch=4,MaxBlocks=36};
     Inputs stripe_x[MaxBlocks];
@@ -120,10 +127,29 @@ void x2_stripe(const unsigned char *w,const unsigned char *x,float *dst,int m,in
             float out[MaxBatch][32][32]={0};
             for(int b=0;b<nb;b++){
                 weight_block(w+((size_t)i*nb+b*8)*144,nb,&tile_w);
-                for(int c=0;c<span;c++)superblock(&stripe_x[c*nb+b],&tile_w,out[c]);
+                Dot dots[2][8];
+                int c=0;
+                if(paired)for(;c+1<span;c+=2){
+                    const Inputs *x0=&stripe_x[c*nb+b];
+                    pair_dot(x0,nb,&tile_w,dots);
+                    accumulate(x0,&tile_w,dots[0],out[c]);
+                    accumulate(x0+nb,&tile_w,dots[1],out[c+1]);
+                }
+                for(;c<span;c++){
+                    const Inputs *x0=&stripe_x[c*nb+b];
+                    batch_dot(x0,&tile_w,dots[0]);
+                    accumulate(x0,&tile_w,dots[0],out[c]);
+                }
             }
             for(int c=0;c<span;c++)for(int r=0;r<32;r++)memcpy(dst+(size_t)(j+c*32+r)*m+i,out[c][r],128);
         }
         j+=span*32;
     }
+}
+
+void x2_stripe(const unsigned char *w,const unsigned char *x,float *dst,int m,int n,int k,int ith,int nth){
+    stripe_impl(0,w,x,dst,m,n,k,ith,nth);
+}
+void x2_stripe_pair(const unsigned char *w,const unsigned char *x,float *dst,int m,int n,int k,int ith,int nth){
+    stripe_impl(1,w,x,dst,m,n,k,ith,nth);
 }

@@ -98,3 +98,22 @@ bash oryon-gemv.sh "$G"
 bash "$H/scripts/isolated-run.sh" "$G/summary" 2 1 30 taskset -c 0 uclampset -m 0 -M 380 \
   python3 oryon-gemv-report.py "$G"
 ```
+
+## Two tiles per streaming region
+
+An opt-in Q4_K path reuses one unpacked weight block for two successive prompt tiles in a single streaming region. The previous stripe entered streaming mode separately for each 32-row tile. A spare set of eight 32 × 32 integer tiles costs 32 KiB of extra temporary storage. An odd last tile uses the previous path. The 36-block input limit leaves only a single tile at K=8960, so that shape is a negative control.
+
+The [paired graph screen](results/sme-pair.csv) compares **against the previous SME stripe** on cores 0–3, clamp 380. After warmup, eight alternating pairs per shape gave median gains from 1.19% to 9.22% for K=1536 or 2048. The K=8960 control ranged from −0.57% to +0.001%. [All 120 pairs](results/sme-pair-raw.csv) agreed exactly. The original and paired paths separately passed 80 comparisons each against stock. The paired module also passed 160 edge and fallback comparisons. Build and graph peak 49.4°C. A file and output directory initially shared the name pair. The measurements used pair-run after correcting the path.
+
+The [model test](results/sme-pair-model.csv) compares **against stock b12973 CPU repacking** on Qwen2.5 1.5B Q4_K_M, four threads, cores 6–9, clamp 340. The gate confirmed 498 dispatches, identical tokens and all 24 logit vectors byte-identical. Four alternating pp128 pairs gave 87.97 to 101.43 tokens/s by separate medians. Median paired change +15.31%, range +9.84% to +15.44%. Generation uses upstream decode and measured −0.26% on tg8. This test does not isolate the incremental model gain over the original stripe. Do not enable by default.
+
+Use fresh private directories with the existing H and V1 environment. The pair script runs the graph checks before model validation.
+
+```bash
+set -e
+bash sme-pair.sh "$D"
+bash "$H/scripts/isolated-run.sh" "$D/report" 2 1 30 taskset -c 0 python3 sme-pair-report.py "$D"
+X2_SME_PAIR=1 bash sme-stripe-model.sh "$D" gate performance
+X2_SME_PAIR=1 bash sme-stripe-model.sh "$D" bench performance
+bash "$H/scripts/isolated-run.sh" "$D/model-report" 2 1 35 taskset -c 0 python3 sme-stripe-report.py "$D" --paired
+```

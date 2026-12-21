@@ -31,6 +31,7 @@ run(){
     shift 2
     local envs=(LD_LIBRARY_PATH="$b")
     if [[ $mode == stripe ]]; then envs=(LD_LIBRARY_PATH="$module:$b" X2_SME_REPACK=1); fi
+    if [[ $mode == stripe && -n ${X2_SME_PAIR:-} ]]; then envs+=(X2_SME_PAIR=1); fi
     bash "$H/scripts/isolated-run.sh" "$d/$label" 6 1 90 taskset -c "$cores" uclampset -m 0 -M "$cap" env -i PATH=/usr/bin LC_ALL=C "${envs[@]}" "$@"
 }
 case "$2" in
@@ -52,9 +53,11 @@ gate)
     grep -q '^stripe,' "$d/gate-stripe/log"
     cmp "$d"/gate-{stock,stripe}/out
     cmp "$d"/gate-{stock,stripe}/logits
+    if [[ -n ${X2_SME_PAIR:-} ]]; then touch "$d/verified-pair"; fi
     touch "$d/verified";;
 bench)
     test -e "$d/verified"
+    if [[ -n ${X2_SME_PAIR:-} ]]; then test -e "$d/verified-pair"; else test ! -e "$d/verified-pair"; fi
     for i in 0 1 2 3; do
         modes=(stock stripe)
         if ((i%2)); then modes=(stripe stock); fi

@@ -12,6 +12,6 @@ sed -e 's/threads(be,4)/threads(be,3)/' \
     -e 's/assert(power>0 \&\& err\/power<1e-9)/assert(err==0)/' \
     -e 's/err\/power,changed/power?err\/power:0,changed/' "$d/graph.cpp" > "$d/edge.cpp"
 run edge-compile c++ -std=c++17 -O2 -I"$V1/llama.cpp/ggml/include" "$d/edge.cpp" -L"$b" -Wl,-rpath,"$b" -lggml-cpu -lggml-base -lggml -o "$d/edge"
-run edge-test env LD_LIBRARY_PATH="$d/module:$b" X2_SME_TRACE=1 "$d/edge"
+run edge-test env ${X2_SME_PAIR:+X2_SME_PAIR=1} LD_LIBRARY_PATH="$d/module:$b" X2_SME_TRACE=1 "$d/edge"
 test "$(grep -c '^stripe,' "$d/edge-test/log")" = 60
 test "$(wc -l < "$d/edge-test/out")" = 161
