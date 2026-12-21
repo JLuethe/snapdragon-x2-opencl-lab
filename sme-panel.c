@@ -74,9 +74,18 @@ static void panel(int fmt,const unsigned char *base,int blocks,int block,Panel a
         pack4(lo,a,0,i);pack4(hi,a,4,i);
     }
 }
+#include "sme-stream.h"
 int x2_available(void){return (getauxval(AT_HWCAP2)&HWCAP2_SME_I8I32) && svcntsw()==16;}
 void x2_panel(int fmt,const unsigned char *w,const unsigned char *x,float *dst,int m,int n,int k,int ith,int nth){
     const int blocks=k/32;
+    if(fmt!=F_K && getenv("X2_GROUPED")){
+        grouped(fmt,w,x,dst,m,n,blocks,ith,nth);
+        return;
+    }
+    if(fmt!=F_K && blocks<=256 && getenv("X2_STREAM")){
+        stripe(fmt,w,x,dst,m,n,blocks,ith,nth);
+        return;
+    }
     const int span=(n%64==0 && getenv("X2_PANEL_PAIR")) ? 64 : 32;
     for(int t=ith;t<(m/32)*(n/span);t+=nth){
         int i=t%(m/32)*32,j=t/(m/32)*span;

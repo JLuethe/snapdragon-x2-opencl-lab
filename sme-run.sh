@@ -4,7 +4,7 @@ ulimit -c 0
 d=${PANEL_DIR:-.lab/panel}
 mkdir -p "$d"
 b="$V1/build/bin"
-run(){ python3 "$H/scripts/guard.py" --seconds 110 --growth-gib 1 --stop-c 68 -- "$@"; }
+run(){ bash probe-guard.sh "$@"; }
 if [[ $1 == build ]];then
     flags=(-march=armv9-a+sme -O3 -fPIC -Wall -Wextra)
     run taskset -c 0 clang "${flags[@]}" sme-test.c -o "$d/check" -pthread -L"$b" -Wl,-rpath,"$b" -lggml-base -lm
