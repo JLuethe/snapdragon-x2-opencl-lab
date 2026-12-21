@@ -370,9 +370,13 @@ int main(int argc, char **argv) {
                 auto next = cpu.eval({id}, n);
                 double decode = elapsed(t);
                 cpu.clear();
+                uint64_t snapshot[7]{};
+                const bool sample = lab_snapshot && std::getenv("LAB_SYNC_PROFILE");
+                if (sample) lab_snapshot(snapshot);
                 t = clock_type::now();
                 auto out = gpu.eval(x, 0);
                 double device = elapsed(t);
+                if (sample) lab_snapshot(snapshot);
                 t = clock_type::now();
                 std::vector<uint8_t> state(llama_state_seq_get_size(gpu.ctx, 0));
                 check(!state.empty() && llama_state_seq_get_data(gpu.ctx, state.data(), state.size(), 0)==state.size());
