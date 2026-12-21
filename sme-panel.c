@@ -75,9 +75,14 @@ static void panel(int fmt,const unsigned char *base,int blocks,int block,Panel a
     }
 }
 #include "sme-stream.h"
+#include "sme-reuse.h"
 int x2_available(void){return (getauxval(AT_HWCAP2)&HWCAP2_SME_I8I32) && svcntsw()==16;}
 void x2_panel(int fmt,const unsigned char *w,const unsigned char *x,float *dst,int m,int n,int k,int ith,int nth){
     const int blocks=k/32;
+    if(fmt!=F_K && getenv("X2_REUSE")){
+        reuse(fmt,w,x,dst,m,n,blocks,ith,nth);
+        return;
+    }
     if(fmt!=F_K && getenv("X2_GROUPED")){
         grouped(fmt,w,x,dst,m,n,blocks,ith,nth);
         return;
