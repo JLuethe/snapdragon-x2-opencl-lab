@@ -164,3 +164,18 @@ The [driver](layout-study.sh) groups the experiments for reproduction.
 The original runs were launched in stages and reused the previous q4exact
 control and the model CPU runs. Some profiling overlapped compilation.
 Use the dedicated benchmark samples for throughput comparisons.
+
+## Explicit events and integer dot timing
+
+Run bash dot-events.sh with the lab guard and staged headers. This focused test accumulates 32 signed four-byte dot products per output at 65,536 independent locations. It checks one dispatch against a CPU oracle before running twelve dependent dispatches per condition. Both policies use a single profiled in-order queue. One drains after each dispatch. The other supplies a predecessor event and waits once on the final event. The in-order queue already preserves ordering, so the comparison measures batched waiting including event overhead.
+
+[Six warm rounds](results/dot-events.csv) alternate forward and reverse condition order. Median duration for twelve commands in µs follows. Host timing excludes result download. Device time sums profiled command intervals.
+
+| Input | Wait policy | Host | Device |
+|---|---|---:|---:|
+| Vector | Each |2022.7|290.1|
+| Vector | Final |681.3|268.0|
+| Packed | Each |1853.4|336.6|
+| Packed | Final |738.6|313.2|
+
+All outputs matched. The packed form had no consistent advantage on this workload. Event chaining shortened median host elapsed time by 60–66% here. This cannot establish actual instruction utilization, model speedup or permission to skip CPU reads and buffer-lifetime fences. Peak 37.0°C for execution and 43.2°C for compilation.
