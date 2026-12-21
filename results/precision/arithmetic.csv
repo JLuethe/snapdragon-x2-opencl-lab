@@ -1,0 +1,11 @@
+shader,declared,add16,add32,dot16,dot32,fma16,fma32
+matmul_f16,float,0,0,0,0,0,8
+matmul_f16_f16acc,float16_t,0,0,0,0,4,0
+matmul_f16_f32,float,0,0,0,0,0,8
+matmul_f16_f32_f16acc,float16_t,0,0,0,0,4,0
+mul_mat_vec_q8_0_f16_f32,float,0,18,0,12,0,0
+mul_mat_vec_q8_0_f16_f32_subgroup,float,0,18,0,12,0,0
+mul_mat_vec_q8_0_f16_f32_subgroup_no_shmem,float,0,16,0,12,0,0
+mul_mat_vec_q8_0_f32_f32,float,0,18,0,12,0,0
+mul_mat_vec_q8_0_f32_f32_subgroup,float,0,18,0,12,0,0
+mul_mat_vec_q8_0_f32_f32_subgroup_no_shmem,float,0,16,0,12,0,0
