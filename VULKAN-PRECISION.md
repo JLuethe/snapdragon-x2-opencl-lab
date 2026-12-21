@@ -8,6 +8,8 @@ Llama 3.2 1B Q4_0 on the X2-90 with the d5e0eb68 Vulkan module from #35275. The 
 |---|---:|---:|---:|
 | Default |47|98|98|
 | Request FP32 accumulation in block 0 |51|97|97|
+| Attention projections only |67|96|97|
+| Feed-forward projections only |69|98|98|
 | Request FP32 accumulation in blocks 0–15 |81|97|98|
 | Disable F16 |82|97|97|
 
@@ -24,6 +26,8 @@ bash vk-suite.sh build
 bash vk-suite.sh check .lab/vk-suite/seed.txt all 65535 0 1
 bash vk-suite.sh ordinary "$H/validation100.txt" all 0 0 100
 bash vk-suite.sh first100 "$H/validation100.txt" all 1 0 100
+bash vk-suite.sh attn100 "$H/validation100.txt" attn 65535 0 100
+bash vk-suite.sh ffn100 "$H/validation100.txt" ffn 65535 0 100
 bash vk-suite.sh hundred "$H/validation100.txt" all 65535 0 100
 bash vk-suite.sh full32-hundred "$H/validation100.txt" all 0 0 100
 bash vk-suite.sh free "$H/validation100.txt" all 65535 12 6

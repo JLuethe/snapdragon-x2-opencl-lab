@@ -1,0 +1,37 @@
+--- a/ggml/src/ggml-opencl/kernels/mul_mv_q8_0_f32.cl
++++ b/ggml/src/ggml-opencl/kernels/mul_mv_q8_0_f32.cl
+@@ -68,6 +68,28 @@
+
+     int nb = ne00/QK8_0;
+
++#if !defined(INTEL_GPU) && !defined(ADRENO_GPU) && defined(__opencl_c_subgroups)
++    const uint lanes = sub_group_reduce_max(get_sub_group_local_id()) + 1;
++    const int col = get_group_id(1), plane = get_group_id(2);
++    const int z = plane % ne12, w = plane / ne12;
++    global const float * y = (global const float *)(src1 + col*nb11 + z*nb12 + w*nb13);
++    // The non-SoA host dispatch assigns eight rows to one workgroup.
++    for (int t = get_sub_group_id(); t < 8; t += get_num_sub_groups()) {
++        int row = get_group_id(0)*8 + t;
++        if (row >= ne01) continue;
++        global const block_q8_0 * a = (global const block_q8_0 *)
++            (src0 + row*nb01 + (z/r2)*nb02 + (w/r3)*nb03);
++        float acc = 0.0f;
++        for (int b = get_sub_group_local_id(); b < nb; b += lanes) {
++            float sum = 0.0f;
++            for (int k = 0; k < QK8_0; ++k) sum += a[b].qs[k]*y[b*QK8_0 + k];
++            acc += (float)a[b].d*sum;
++        }
++        float total = sub_group_reduce_add(acc);
++        if (get_sub_group_local_id() == 0)
++            ((global float *)dst)[((ulong)plane*ne1 + col)*ne0 + row] = total;
++    }
++#else
+     int r0 = get_group_id(0);
+     int r1 = get_group_id(1);
+     int im = get_group_id(2);
+@@ -122,4 +144,5 @@
+             dst_f32[first_row + row] = tot;
+         }
+     }
++#endif
+ }

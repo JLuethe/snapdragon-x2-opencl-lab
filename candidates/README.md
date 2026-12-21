@@ -15,3 +15,9 @@ Each patch built separately as an OpenCL module. [Eligibility mocks and shuffle 
 The combined run includes the three queued fixes, the Q4_K address-space correction and the lab-only compiler preamble in cl-common.cpp. The preamble selects Adreno code and removes required subgroup-size attributes for this experiment. It cannot guarantee safe dispatch for arbitrary kernels. These patches alone are insufficient for stock X2 support.
 
 Run `./candidates/check.sh` from the lab after staging the runtime and fetching the [pinned base](../submissions/base.txt) into .lab/upstream-check. The script prints the disposable build directory and preserves logs there. Before any PR, repeat duplicate checks, review the latest source and narrow the patch to the tested behavior.
+
+## Portable non-SoA Q8_0 projection
+
+[Kernel patch](portable-q8.patch) targets llama.cpp 5ceda6d. On devices with OpenCL C core subgroups and neither vendor size attribute, derive the number of active lanes by reduction and distribute the eight output rows across actual subgroups. Each lane participates in the reduction for its assigned row. Keep Qualcomm and Intel branches unchanged. This does not change device admission or the SoA kernel.
+
+Run bash portable-q8.sh after staging the pinned stock checkout, OpenCL headers and guarded Rusticl environment. The independent oracle generates signed Q8_0 blocks, FP32 vectors, four batch planes with repeated weights, three columns and 67 rows. It checks destination sentinels and a nonzero input offset. All [12 cases](../results/portable-q8.csv) matched exactly on this fixture, including the partial final subgroup at local size 96. The reported maximum subgroup size was 64 throughout. Tests span one, two and four subgroups per group. A different native subgroup width still needs testing. The microsecond column includes queue submission and completion.

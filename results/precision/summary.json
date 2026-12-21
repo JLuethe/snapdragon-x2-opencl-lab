@@ -9,6 +9,16 @@
     "generation_exact": null,
     "peak_c": 46.1
   },
+  "attn100": {
+    "n": 100,
+    "pass_both": 67,
+    "pp_top": 96,
+    "next_top": 97,
+    "median_max_nmse": 0.00076745501365,
+    "worst": 0.003781722456,
+    "generation_exact": null,
+    "peak_c": 45.3
+  },
   "check": {
     "n": 1,
     "pass_both": 1,
@@ -38,6 +48,16 @@
     "worst": 0.0007450141204,
     "generation_exact": null,
     "peak_c": 51.5
+  },
+  "ffn100": {
+    "n": 100,
+    "pass_both": 69,
+    "pp_top": 98,
+    "next_top": 98,
+    "median_max_nmse": 0.0007371410254499999,
+    "worst": 0.004701315573,
+    "generation_exact": null,
+    "peak_c": 47.5
   },
   "first100": {
     "n": 100,
