@@ -49,3 +49,7 @@ Run bash sync-control.sh for alloc2. Build the isolated module using python3 mas
 ## Fused RMS and Q8 packing
 
 Run bash fuse-pack.sh under the guard. The [six shapes](fusion.csv) use 3 or 64 input rows, widths 1024, 2048 or 4096, a zero row and deterministic signed gains. Each shape compares the packed input to the integer matrix kernel byte for byte against separate RMS, gain and packing. All matched. Six alternating batches of 12 iterations per variant gave medians of 40.84 → 31.25 μs for 64×2048 and 70.70 → 50.34 μs for 64×4096. Peak 50.2°C. This removes an intermediate FP32 write and read. Downstream GEMM and model execution are outside this timing.
+
+## Qualcomm shader control
+
+[Upstream #30821](https://github.com/ggml-org/llama.cpp/pull/30821) gates its vector workaround on the proprietary driver. On Turnip with the #35275 head, set LAB_VK_TYPE=q8_0 and run python3 small-vulkan.py tip under the guard with GGML_VK_AVOID_8BIT_VECTORS set to 0 and 1 separately. Both [operation checks](vk8.json) passed 12 supported cases with three unsupported. Forcing 1 in vulkan-handoff.sh (vk8) left both NMSEs identical to default at recorded precision. Median prefill 148.515 ms, peak 56.7°C. The prompt gate still failed.

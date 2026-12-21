@@ -17,7 +17,9 @@ env=dict(os.environ,GGML_BACKEND_PATH=str(module))
 bench=Path('.lab/host/bin/llama-bench')
 ops=Path('.lab/host/bin/test-backend-ops')
 if len(sys.argv)==2:
-    cmd=[ops,'test','-b','Vulkan0','-o','MUL_MAT','-p','type_a=q4_0,type_b=f32,m=16,n=1,k=256,','--output','csv']
+    dtype=os.getenv('LAB_VK_TYPE','q4_0')
+    if dtype not in ('q4_0','q8_0'): raise ValueError(dtype)
+    cmd=[ops,'test','-b','Vulkan0','-o','MUL_MAT','-p',f'type_a={dtype},type_b=f32,m=16,n=1,k=256,','--output','csv']
     r=subprocess.run(cmd,env=env,text=True,stdout=subprocess.PIPE,check=True)
     rows=list(csv.DictReader(r.stdout.splitlines()))
     skipped=[x for x in rows if x['supported']=='0' and x['error_message']=='not supported']
@@ -26,7 +28,7 @@ if len(sys.argv)==2:
                            and not x['error_message'] for x in rows):
         print(r.stdout[-1200:],file=sys.stderr)
         raise RuntimeError('missing or unsuccessful Vulkan results')
-    print(json.dumps(dict(revision=rev,passed=len(rows),unsupported=len(skipped))))
+    print(json.dumps(dict(revision=rev,dtype=dtype,passed=len(rows),unsupported=len(skipped))))
 else:
     model=Path(sys.argv[2])
     if model.stat().st_size!=773025920:
