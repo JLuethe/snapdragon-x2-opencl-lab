@@ -127,3 +127,20 @@ With both X2_SME_REPACK and X2_SME_PAIR set, the isolated Q4_K module now choose
 [Held-out graph checks](results/sme-policy.csv) used four new M/K combinations, six prompt widths and four measured pairs each. Every [output comparison](results/sme-policy-raw.csv) matched. Including warmups, the trace verified 45 paired dispatches and 35 single-stripe dispatches. Widths 1 and 16 stayed on stock. Every eligible shape's median throughput improved over stock, from +45.37% to +88.17%. One individual pair regressed. These are operator results on cores 0–3, clamp 380. Model-level gains are smaller.
 
 Run `bash sme-policy.sh FRESH_ABSOLUTE_DIRECTORY` with H and V1 exported. The initial harness reused a binary name as a result directory. The corrected run writes to held-check.
+
+### Single-token SME feasibility
+
+[Padding screen](results/sme-decode-screen.csv) on cores 0–3 at clamp 340. For each of five matrices, compare stock repacking at the requested width with an SME 32-column prefill using identical leading inputs. Extra columns contain independent data. Time the graph operation, then compare only the requested outputs. One warmup and eight alternating measured pairs per width. Ratios below are padded time divided by stock time across five shape medians.
+
+| Useful width | Pairs with changed outputs | Time ratio |
+|---|---:|---:|
+| 1 | 40/40 | 7.73–10.09× |
+| 2 | 40/40 | 3.88–6.25× |
+| 4 | 0/40 | 2.74–4.03× |
+| 8 | 0/40 | 2.02–2.10× |
+| 16 | 0/40 | 1.07–1.44× |
+| 32 | 0/40 | 0.55–0.71× |
+
+The first width-one comparison failed the equality assertion. A separate diagnostic recorded differences at narrow widths and continued only for finite, low-error comparisons (NMSE below 1e−9), retaining strict equality at native width 32. Maximum measured NMSE 1.40e−13. The width-one and width-two candidates fail the exactness requirement regardless of error size. Keep native CPU decode. This result rules out simple padding with the current prompt kernel, leaving specialized generation kernels and batched verification open.
+
+Run `bash sme-decode-screen.sh POLICY_WORKSPACE` after sme-policy.sh. The report script summarizes the published CSV. Peak 44.4°C on the initial check, 40.9°C on the screen.
