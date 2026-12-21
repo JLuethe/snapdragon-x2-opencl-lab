@@ -3,17 +3,20 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 ulimit -c 0
+source ./cascade-model.sh
+label=${1:-}
 out=.lab/layout
 mkdir -p "$out"
 case ${1:?choose qwen, cascade or vl} in
     qwen) model="$HOME/local-ai/qwen4-cpu/models/UD-IQ4_XS/Qwen4-35B-A3B-UD-IQ4_XS-00001-of-00002.gguf"
           target='blk[.]39[.]ffn_(gate|up|down)_exps[.]weight=OpenCL' ;;
-    cascade) model="$HOME/local-ai/nemotron-cascade-3-snapdragon/models/cascade-3-Q4_K_M.gguf"
+    cascade) cascade_model
              target='blk[.]51[.]ffn_up_exps[.]weight=OpenCL' ;;
     vl) model="$HOME/A16-Ideogram-4.6-dev-snapdragon/models/text_encoders/Qwen3-VL-8B-Instruct-Q4_K_M.gguf" ;;
     *) exit 2 ;;
 esac
 test -r "$model"
+if [[ ${LAB_PREFLIGHT:-0} == 1 ]]; then exit 0; fi
 gpu=fast
 if [[ $1 == vl ]]; then gpu=q4idle; fi
 for mode in cpu "$gpu"; do
@@ -23,7 +26,7 @@ for mode in cpu "$gpu"; do
         if [[ $1 == vl ]]; then args=(-dev GPUOpenCL -ngl 4)
         else args=(-dev GPUOpenCL -ngl 0 -ot "$target"); fi
     fi
-    prefix="$out/$1-$mode"
+    prefix="$out/$label-$mode"
     run_model() {
         awk '/MemAvailable/ {exit ($2 < 32*1024*1024)}' /proc/meminfo
         systemd-run --user --scope -q -p MemoryMax=29G -p MemoryHigh=27G -p MemorySwapMax=0 \
@@ -41,6 +44,6 @@ for mode in cpu "$gpu"; do
             if [[ $1 == vl ]]; then grep -m1 'offloaded 4/' "$prefix.$suffix"
             else grep -m1 -E 'node .*MUL_MAT_ID\):.*\[OpenC' "$prefix.$suffix"; fi
         done
-        cmp "$out/$1-cpu.txt" "$prefix.txt" || { [[ $? == 1 ]] && exit 3; exit 2; }
+        cmp "$out/$label-cpu.txt" "$prefix.txt" || { [[ $? == 1 ]] && exit 3; exit 2; }
     fi
 done

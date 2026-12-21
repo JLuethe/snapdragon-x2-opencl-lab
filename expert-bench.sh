@@ -3,10 +3,12 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 ulimit -c 0
+source ./cascade-model.sh
+label=${1:-}
 case $1 in
     qwen) model="$HOME/local-ai/qwen4-cpu/models/UD-IQ4_XS/Qwen4-35B-A3B-UD-IQ4_XS-00001-of-00002.gguf"
           target='blk[.]39[.]ffn_(gate|up|down)_exps[.]weight=OpenCL';;
-    cascade) model="$HOME/local-ai/nemotron-cascade-3-snapdragon/models/cascade-3-Q4_K_M.gguf"
+    cascade) cascade_model
           target='blk[.]51[.]ffn_up_exps[.]weight=OpenCL';;
     *) exit 2;;
 esac
@@ -17,9 +19,10 @@ case $2 in
 esac
 pp=${LAB_EXPERT_PP:-64}
 [[ $pp =~ ^(64|128|256|512)$ ]] || exit 2
-out=".lab/expert-$1-$2"
+out=".lab/expert-$label-$2"
 if [[ $pp != 64 ]]; then out="$out-pp$pp"; fi
 test -r "$model"
+if [[ ${LAB_PREFLIGHT:-0} == 1 ]]; then exit 0; fi
 awk '/MemAvailable/ {exit ($2 < 32*1024*1024)}' /proc/meminfo
 run_expert() {
     systemd-run --user --scope -q -p MemoryMax=29G -p MemoryHigh=27G -p MemorySwapMax=0 timeout 240 \
@@ -35,7 +38,7 @@ if [[ ${3:-bench} == check ]]; then
     test -s "$out.txt"
     if [[ $2 != cpu ]]; then
         grep -m1 -E 'node .*MUL_MAT_ID\):.*\[OpenC' "$out.check.log"
-        diff -u ".lab/expert-$1-cpu.txt" "$out.txt"
+        diff -u ".lab/expert-$label-cpu.txt" "$out.txt"
     fi
     exit 0
 fi
