@@ -24,3 +24,20 @@ bash sme-k-module.sh gate
 bash sme-k-module.sh bench
 python3 sme-k-report.py
 ```
+
+## December 21 replication
+
+[Four alternating paired Qwen2.5 trials](results/pp-alternating.csv) on cores 0–3, four threads, clamp 380, one built-in warmup per invocation, b12973. Each pair uses the same llama-bench synthetic input settings. Peak sampled temperature 49.4°C.
+
+| Mode | pp128 median (range) | tg8 median (range) |
+|---|---:|---:|
+| Repacked | 76.27 (75.94–76.59) | 32.85 (32.83–32.89) |
+| Unrepacked with SME prompt path | 52.98 (52.75–53.12) | 24.46 (24.41–24.52) |
+
+Median paired losses were 30.59% and 25.60%. The decode fallback uses ordinary unrepacked operations. Disabling repacking to try SME hurts generation even though the SME tile never runs at width one. Keep repacking enabled. The prior eight-ID smoke gate compares against unrepacked execution only.
+
+[Profiles](results/repack-profile.csv) isolate packing calls in separate instrumented processes. Packing took 284.8 ms summed across Qwen2.5 tensors and 107.2 ms on Llama 3.2 1B Q4_0. Worker 0 durations include waits inside that worker and warmups. They are neither all-worker totals nor full inference latency. For Qwen2.5 the largest prompt group was Q4_K with 8,960 outputs and inner width 1,536. A 32-column panel revisits its 7,741,440 bytes four times per pp128 call. These are logical reads, without cache effects. The tile_use column is geometric utilization for a hypothetical padded tile. Single-token width would use 3.125%. Hardware occupancy remains unmeasured.
+
+[Edge fixtures](results/sme-edge.csv) matched all 6,802 reference values including negative and zero IQ4_NL scales and padded IQ4_XS tails. The strided tests copy into aligned tiles and check output sentinels. These copies are limited to tests.
+
+For reproduction set N to a new private workspace, V1 to the pinned build parent, M to the Llama fixture and H to the HexEngine lab. Build profile-repack.py with argument "$N/prof" via the isolated runner. Run profile-series.sh profile and profile-series.sh compare after building the gated kpanel module. Run profile-report.py with N as its argument under the same guard. Compile sme-edge.c with clang -march=armv9-a+sme -O3 and link ggml-cpu, ggml-base and libm from that build.
