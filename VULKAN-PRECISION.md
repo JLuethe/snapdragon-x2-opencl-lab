@@ -7,12 +7,13 @@ Llama 3.2 1B Q4_0 on the X2-90 with the d5e0eb68 Vulkan module from #35275. The 
 | Mode | Both errors pass | Prompt winner matches | Following winner matches |
 |---|---:|---:|---:|
 | Default |47|98|98|
+| Request FP32 accumulation in block 0 |51|97|97|
 | Request FP32 accumulation in blocks 0–15 |81|97|98|
 | Disable F16 |82|97|97|
 
 For free generation, CPU and hybrid each picked their own greedy tokens on the first six prompts. With all 16 blocks selected, only 3/6 continuations matched for 12 tokens. Common prefixes were 12, 5, 12, 12, 11 and 1 tokens. All six passed both error thresholds. This rules out using that test alone as a generation guarantee.
 
-On one 64-token seed the default prompt error was 0.0011724. Requesting higher precision for block zero alone passed both steps. Prefixes of 4, 7 and 12 failed the following step. Selecting only attention projections across all blocks yielded 0.000733 and 0.000716. Feed-forward only yielded 0.000475 and 0.000745. These single-seed screens cannot set a model-wide precision policy.
+On one 64-token seed the default prompt error was 0.0011724. Requesting higher precision for block zero alone passed both steps. Prefixes of 4, 7 and 12 failed the following step. Selecting only attention projections across all blocks yielded 0.000733 and 0.000716. Feed-forward only yielded 0.000475 and 0.000745. Block zero alone passed only 51 of the 100 broader checks. These single-seed screens cannot set a model-wide precision policy.
 
 ## Reproduction
 
@@ -22,6 +23,7 @@ Use the existing lab build and guarded launch environment. H points to the HexEn
 bash vk-suite.sh build
 bash vk-suite.sh check .lab/vk-suite/seed.txt all 65535 0 1
 bash vk-suite.sh ordinary "$H/validation100.txt" all 0 0 100
+bash vk-suite.sh first100 "$H/validation100.txt" all 1 0 100
 bash vk-suite.sh hundred "$H/validation100.txt" all 65535 0 100
 bash vk-suite.sh full32-hundred "$H/validation100.txt" all 0 0 100
 bash vk-suite.sh free "$H/validation100.txt" all 65535 12 6
