@@ -48,6 +48,21 @@ void x2_bank_panel(int fmt,const unsigned char *w,const unsigned char *x,float *
             for(int t=0;t<count;t++){
                 const Block *a=pair+t;
                 for(int r=0;r<rows;r++)for(int c=0;c<32;c+=4){
+#ifdef X2_ROUTED_Q4
+                    assert(bits==4);
+                    float *p=out+(size_t)(j+r)*m+(tile+t)*32+c;
+                    float32x4_t v=b?vld1q_f32(p):vdupq_n_f32(0);
+                    float32x4_t d=vmulq_n_f32(vld1q_f32(a->d+c),in.d[r]);
+                    int32x4_t bias=vdupq_n_s32(0);
+                    // CPU_REPACK MUL_MAT_ID uses GEMV with eight ordered FMAs.
+                    for(int g=0;g<8;g++){
+                        int32x4_t z=vmulq_s32(vld1q_s32(dots[t*8+g][r]+c),vld1q_s32(a->scale[g]+c));
+                        v=vfmaq_f32(v,d,vcvtq_f32_s32(z));
+                        bias=vmlaq_n_s32(bias,vld1q_s32(a->min[g]+c),in.sum[g][r]);
+                    }
+                    float32x4_t dm=vmulq_n_f32(vld1q_f32(a->dm+c),in.d[r]);
+                    vst1q_f32(p,vsubq_f32(v,vmulq_f32(dm,vcvtq_f32_s32(bias))));
+#else
                     int32x4_t sum=vdupq_n_s32(0),bias=vdupq_n_s32(0);
 #pragma clang loop unroll(full)
                     for(int g=0;g<8;g++){
@@ -59,6 +74,7 @@ void x2_bank_panel(int fmt,const unsigned char *w,const unsigned char *x,float *
                     float32x4_t v=b?vld1q_f32(p):vdupq_n_f32(0);
                     if(bits!=6)v=vsubq_f32(v,vmulq_f32(vmulq_n_f32(vld1q_f32(a->dm+c),in.d[r]),vcvtq_f32_s32(bias)));
                     vst1q_f32(p,vaddq_f32(v,vmulq_f32(vmulq_n_f32(vld1q_f32(a->d+c),in.d[r]),vcvtq_f32_s32(sum))));
+#endif
                 }
             }
             tile+=count;
