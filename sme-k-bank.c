@@ -2,6 +2,9 @@
 #define X2_K_MODULE
 #include "sme-k.c"
 #include "sme-k-stripe.c"
+#ifdef X2_DIRECT_INPUT
+#include "sme-direct-input.h"
+#endif
 DECL(q5_K);
 DECL(q6_K);
 extern void ggml_cpu_init(void);
@@ -93,6 +96,9 @@ static void compute(int bits,int nb,const uint8_t *x,float *out){
     memset(out,0,4096);
     for(int b=0;b<nb;b++){
         Block *a=bank+b;
+#ifdef X2_DIRECT_INPUT
+#define in (((const Inputs *)x)[b])
+#else
         Inputs in;
 #ifdef X2_BANK_VECTOR
         for(int i=0;i<32;i+=4){
@@ -120,6 +126,7 @@ static void compute(int bits,int nb,const uint8_t *x,float *out){
                 for(int j=0;j<8;j++)memcpy(in.q[g][j]+4*i,p+4+32*g+4*j,4);
             }
         }
+#endif
 #endif
         products(in.q,a,halves,dots);
 #ifdef X2_BANK_VECTOR
@@ -160,6 +167,9 @@ static void compute(int bits,int nb,const uint8_t *x,float *out){
         }
 #endif
     }
+#ifdef X2_DIRECT_INPUT
+#undef in
+#endif
 }
 #ifdef X2_BANK_MODULE
 #include <arm_sve.h>

@@ -56,6 +56,14 @@ if os.getenv('X2_BANK_MODULE'):
     if os.getenv('X2_BANK_WIDE'):
         part=part.replace('src0->ne[1]==96 && (params->nth==1 || params->nth==3)',
                           '(src0->ne[1]==1024 || src0->ne[1]==4096) && params->nth==4 && src0->ne[0]==4096 && (src1->ne[1]==64 || src1->ne[1]==96)')
+    if os.getenv('X2_DIRECT_INPUT'):
+        mark='    if (src1->type != vec_dot_type) {'
+        assert part.count(mark)==1
+        part=part.replace(mark,'''    if (panel) {
+        extern void x2_direct_input(const float *,void *,int,int,int,int);
+        GGML_ASSERT(params->wsize >= (size_t)ne11*(ne10/256)*292);
+        x2_direct_input(src1->data,params->wdata,ne11,ne10,ith,nth);
+    } else if (src1->type != vec_dot_type) {''')
     if os.getenv('X2_BANK_SELECT'):
         import csv
         keys=[]

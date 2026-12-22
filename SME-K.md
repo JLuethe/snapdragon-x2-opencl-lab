@@ -181,3 +181,17 @@ Use the same exported H and V1 as the IQ graph lab and a separate fresh absolute
 Run `bash sme-low-grid.sh FRESH_ABSOLUTE_DIRECTORY` with H and V1. The probe uses the pinned ggml tables locally. It recovers signed grid values, transposes to four-row SME panels and preserves the ARM dot reduction order. IQ2_XS has 16 scale groups and uses integer accumulation. IQ3_XXS has eight groups with even and odd floating sums.
 
 [Thirty-six 32 × 32 tiles](results/sme-low-grid.csv) at K=256, 1024 and 4096 matched all 36,864 finite reference values. Weight codes are synthetic random bit patterns with bounded half scales, including a zero row. Median speed ratios over 1,024 individual stock dot calls were 3.57–4.15× and 5.92–6.66× respectively. Repeated scalar API calls incur overhead. No graph or model speedup follows from this comparison. Confirm on real tensors and the stock graph before integration.
+
+## Direct activation packing
+
+Run `bash sme-direct-input.sh FRESH_ABSOLUTE_DIRECTORY repeat`. The new isolated graph variant quantizes finite FP32 input directly into SME panels in the existing Q8_K scratch space. Each panel takes 9,344 bytes, the same size as 32 Q8_K blocks. Workers own different panels and share results after the existing barrier. The matrix loop reads the shared panel instead of transposing each activation again per weight tile. This fuses quantization with layout conversion. The barrier and separate matrix phase remain.
+
+The [first attempt](results/direct-inexact.csv) multiplied and then rounded, introducing differences. The pinned ARM binary fuses scaling with its rounding offset. The revised path uses explicit FMA, preserves the sign of the first maximum-magnitude input and initializes zero groups. The unit gate verified all scales, quantized bytes and sums across 8,064 blocks including ties, zeros and four worker partitions. This path assumes ordinary finite model activations with a representable scale. It is a research module and rejects nonfinite inputs. Test extreme-range handling and other compiler builds before generalizing.
+
+| CPU_REPACK comparison | [First seed](results/direct-first.csv) | [Second seed](results/direct-second.csv) |
+|---|---:|---:|
+| Q4_K | 1.318–1.606× | 1.274–1.599× |
+| Q5_K | 1.689–2.094× | 1.785–2.104× |
+| Q6_K | 1.065–1.248× | 1.088–1.250× |
+
+Same four-core wide projection grid, timing boundaries and input seeds as above. [First raw data](results/direct-first-raw.csv) and [second raw data](results/direct-second-raw.csv) give 136 wins in 144 pairs, with all 29,491,200 output values equal to the stock repacked graph. Ratios are ranges of per-shape medians. Do not add them to the earlier speedups. Both compare to CPU_REPACK. The actual model loader still chooses its own weight layout. Model-level results and sustained throughput remain open.
