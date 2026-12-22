@@ -1,6 +1,6 @@
 # OpenCL patch queue
 
-[PR #35252](https://github.com/ggml-org/llama.cpp/pull/35252) contains the Q4_K address-space fix alone. Check the live PR for review status. The project limits contributors without a merged change to one open PR. No other PR has been posted by this lab.
+[Q4_K #35252](https://github.com/ggml-org/llama.cpp/pull/35252) merged on December 22 UTC. [Argsort #35477](https://github.com/ggml-org/llama.cpp/pull/35477) opened afterward and was awaiting review at 01:07 UTC. The remaining candidates are local.
 
 All four candidates below apply independently to [a537792](https://github.com/ggml-org/llama.cpp/tree/a5377922fc65d365f423e58a6999dbbfddbda2bd), which includes #35146. [check-patches.sh](check-patches.sh) checked each against a fresh archive and built the combined C++ module. [Build result](results/study/patches.txt). Runtime evidence comes from the earlier patched 5ceda6d host. A successful module build does not compile every OpenCL program. Runtime tests are required.
 

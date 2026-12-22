@@ -74,9 +74,9 @@ The next decision is whether a device can shorten time to first text without com
 
 ### Upstream queue and monitoring
 
-[Q4_K #35252](https://github.com/ggml-org/llama.cpp/pull/35252) was open with one approval and another review required at the last manual check on December 19. On the lab machine the enabled user timer `x2-argsort-35252.timer` checks GitHub every 30 minutes while the user manager is running. Inspect it with `systemctl --user list-timers x2-argsort-35252.timer` and `journalctl --user -u x2-argsort-35252.service -n 15`.
+[Q4_K #35252](https://github.com/ggml-org/llama.cpp/pull/35252) merged on December 22 UTC. [Argsort #35477](https://github.com/ggml-org/llama.cpp/pull/35477) opened afterward and was awaiting review at 01:07 UTC. The remaining candidates are local.
 
-Only the previously approved argsort submission is automatic on merge. Its watcher verifies the author, revision, upstream rules, duplicate work and patch digest. It stops after submission or when a manual decision is necessary, including closure without merge. Check the result before taking another action. Review and authorize each later submission separately. Queue [repacking before MoE](submissions/README.md) because an upload failure can block the expert test.
+The authorized argsort submission is complete. Review and authorize future submissions separately. Queue [repacking before MoE](submissions/README.md) because an upload failure can block the expert test.
 
 ### Accuracy and correctness
 
@@ -155,7 +155,7 @@ Keep model files local. Use CPU reference outputs, scheduler traces and matched 
 
 ## Outcome
 
-- [PR #35252](https://github.com/ggml-org/llama.cpp/pull/35252) contains only the compiler fix. CI passed. Wait for the outstanding review. The project permits a first-time contributor one open PR at a time. Keep the independent argsort, tail-workgroup and routed matmul fixes local for now.
+- See the [OpenCL patch queue](UPSTREAM.md) for submissions and remaining local changes.
 - The [follow-up measurements](FOLLOWUP.md) cover 8192 tokens, two new tile variants, the preflight fallback and routed expert kernels. The 700 tokens/s OpenCL target remains open.
 - The server controller implements automatic routing, a serial memory-saving mode, KV transfer and prefix reuse. It needs realistic traffic, multi-client scheduling and testing before deployment.
 - Both MoE splits ran. Prioritize CPU generation. Validate warm Hexagon handoff on real documents with the same package, randomized pairs and longer outputs.
@@ -176,11 +176,11 @@ Keep model files local. Use CPU reference outputs, scheduler traces and matched 
 - Hexagon produced the fastest first response in this setup. All 32 full-vocabulary comparisons missed the existing numerical tolerance. Leave Hexagon opt-in while investigating precision. Compare CPU and HTP0 on identical token histories with centered logits and probability distances before expanding the use case.
 - [Large-model placement](STUDY.md#where-hexagon-ran-on-the-large-models) was partial. The revised OpenCL expert reduction passed the supported operation checks. Neither split beat its CPU generation control. The microbatch sweep stayed under 700 tokens/s.
 - The [local service](SERVICE.md) automatically selects CPU or the configured accelerator and serializes requests. Real traffic, multiple independent slots and a broader quality evaluation remain open.
-- [Four isolated patch candidates](UPSTREAM.md) apply to the tested newer revision. PR #35252 passed CI and received an approval. Another review is pending. No additional upstream submission was made.
+- [Four isolated patch candidates](UPSTREAM.md) apply to the tested newer revision.
 
 ## Isolation and optimization outcome
 
-The [isolation study](ISOLATION.md) identified the slow CPU flash-attention matrix helper, tested a local replacement, narrowed the Hexagon error to selectable execution paths and improved OpenCL Q4_0 throughput at 2048 tokens. The new CPU baseline changes the routing decision. Recalibrate thresholds before enabling GPU prefill with the faster CPU library. Keep the two-cast argsort correction separate and wait for #35252 to merge before submission.
+The [isolation study](ISOLATION.md) identified the slow CPU flash-attention matrix helper, tested a local replacement, narrowed the Hexagon error to selectable execution paths and improved OpenCL Q4_0 throughput at 2048 tokens. The new CPU baseline changes the routing decision. Recalibrate thresholds before enabling GPU prefill with the faster CPU library.
 
 ## SVE and long-context follow-up
 

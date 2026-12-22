@@ -195,3 +195,9 @@ The [first attempt](results/direct-inexact.csv) multiplied and then rounded, int
 | Q6_K | 1.065–1.248× | 1.088–1.250× |
 
 Same four-core wide projection grid, timing boundaries and input seeds as above. [First raw data](results/direct-first-raw.csv) and [second raw data](results/direct-second-raw.csv) give 136 wins in 144 pairs, with all 29,491,200 output values equal to the stock repacked graph. Ratios are ranges of per-shape medians. Do not add them to the earlier speedups. Both compare to CPU_REPACK. The actual model loader still chooses its own weight layout. Model-level results and sustained throughput remain open.
+
+## Fused input experiment
+
+Run `bash sme-fused.sh FRESH_ABSOLUTE_DIRECTORY` with the pinned build and lab guard environment. This isolated module quantizes one 32-token by 256-element block per worker immediately before multiplication. It skips the global packed activation write, although ggml still reserves workspace. Two local weight blocks replace sixteen. Quantization repeats across workers. For up to sixteen active rows the kernel uses two ZA tiles. Larger batches use four. Q4_K and Q5_K can process two adjacent output tiles in a streaming region. Q6_K uses the same dot scratch for one tile with twice as many scale groups.
+
+[Raw graph timings](results/sme-fused-raw.csv) and [paired ratios](results/sme-fused.csv) cover M=160, K=1024, four threads, and nine batch sizes including partial tiles in multiples of four. All 162 paired outputs matched CPU_REPACK. The quantizer passed 8,064 block checks. Median stock time divided by candidate time ranged from 0.768 to 1.288. These short traced runs include uneven worker assignments and do not justify default dispatch. The older direct-input graph also passed its 72 comparisons. Separate matrices in one streaming region and model validation remain open.

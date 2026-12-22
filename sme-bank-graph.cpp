@@ -17,6 +17,7 @@ extern "C" void quantize_row_q5_K_ref(const float*,void*,int64_t);
 extern "C" void quantize_row_q6_K_ref(const float*,void*,int64_t);
 int main(){
     bool packed=getenv("X2_PACKED_BASE")!=nullptr;
+    bool fused=getenv("X2_FUSED_TILE")!=nullptr;
     bool wide=getenv("X2_BANK_WIDE")!=nullptr;
     auto be=ggml_backend_cpu_init();
     std::mt19937 rng(getenv("X2_BANK_REPEAT")?41961:getenv("X2_BANK_SELECT") && *getenv("X2_BANK_SELECT")?9181:817);
@@ -31,9 +32,14 @@ int main(){
     for(auto type:{GGML_TYPE_Q4_K,GGML_TYPE_Q5_K,GGML_TYPE_Q6_K})for(int threads:{1,3,4}){
         if(wide!=(threads==4))continue;
         ggml_backend_cpu_set_n_threads(be,threads);
-        for(int k:{256,1024,4096,4352})for(int n:{1,31,32,64,96})for(int width:{96,1024,4096}){
+        for(int k:{256,1024,4096,4352})for(int n:{1,4,8,16,28,31,32,36,60,64,96})for(int width:{96,160,1024,4096}){
+            if(fused){
+                if(width!=160 || k!=1024 || n==1 || n==31 || !wide || !packed)continue;
+            }else{
+            if(width==160 || (n!=1 && n!=31 && n!=32 && n!=64 && n!=96))continue;
             if(wide!=(width!=96) || (wide && (k!=4096 || n<64)))continue;
             if(packed && (k>4096 || n<32))continue;
+            }
             int m=n==31?40:width;
             auto quantize=type==GGML_TYPE_Q4_K?quantize_row_q4_K_ref:type==GGML_TYPE_Q5_K?quantize_row_q5_K_ref:quantize_row_q6_K_ref;
             auto ctx=ggml_init({1<<20,nullptr,true});

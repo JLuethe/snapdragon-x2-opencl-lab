@@ -56,7 +56,13 @@ if os.getenv('X2_BANK_MODULE'):
     if os.getenv('X2_BANK_WIDE'):
         part=part.replace('src0->ne[1]==96 && (params->nth==1 || params->nth==3)',
                           '(src0->ne[1]==1024 || src0->ne[1]==4096) && params->nth==4 && src0->ne[0]==4096 && (src1->ne[1]==64 || src1->ne[1]==96)')
-    if os.getenv('X2_DIRECT_INPUT'):
+    if os.getenv('X2_FUSED_TILE'):
+        part=part.replace('!(src1->ne[1]%32)', 'src1->ne[1]>0 && src1->ne[1]<=96 && !(src1->ne[1]%4)')
+        part=part.replace('src0->ne[1]==96 && (params->nth==1 || params->nth==3)', 'src0->ne[1]>=128 && params->nth==4')
+        part=part.replace('if (src1->type != vec_dot_type) {', 'if (!panel && src1->type != vec_dot_type) {')
+        part=part.replace('src0->data,params->wdata,dst->data','src0->data,src1->data,dst->data')
+        assert 'src0->data,src1->data,dst->data' in part
+    elif os.getenv('X2_DIRECT_INPUT'):
         mark='    if (src1->type != vec_dot_type) {'
         assert part.count(mark)==1
         part=part.replace(mark,'''    if (panel) {

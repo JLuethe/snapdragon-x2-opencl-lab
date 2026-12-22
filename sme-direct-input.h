@@ -11,15 +11,16 @@ static inline int8x16_t quant16(const float *p,float scale){
     int16x8_t hi=vcombine_s16(vmovn_s32(quant4(p+8,scale)),vmovn_s32(quant4(p+12,scale)));
     return vcombine_s8(vmovn_s16(lo),vmovn_s16(hi));
 }
-void x2_direct_input(const float *x,void *scratch,int n,int k,int ith,int nth){
+static void pack_inputs(const float *x,void *scratch,int n,int k,int ith,int nth,int active,int first){
     int nb=k/256;
     for(int tile=ith;tile<n/32*nb;tile+=nth){
-        Inputs *a=(Inputs *)scratch+tile;
+        Inputs *a=(Inputs *)scratch+(tile-first);
         for(int i=0;i<32;i+=4){
             float scale[4];
             const float *rows[4];
             for(int r=0;r<4;r++){
-                const float *p=x+((tile/nb*32+i+r)*nb+tile%nb)*256;
+                static const float zeros[256]={0};
+                const float *p=i+r<active?x+((tile/nb*32+i+r)*nb+tile%nb)*256:zeros;
                 rows[r]=p;
                 float32x4_t max=vdupq_n_f32(0);
                 for(int j=0;j<256;j+=4)max=vmaxq_f32(max,vabsq_f32(vld1q_f32(p+j)));
@@ -44,4 +45,7 @@ void x2_direct_input(const float *x,void *scratch,int n,int k,int ith,int nth){
             }
         }
     }
+}
+void x2_direct_input(const float *x,void *scratch,int n,int k,int ith,int nth){
+    pack_inputs(x,scratch,n,k,ith,nth,32,0);
 }

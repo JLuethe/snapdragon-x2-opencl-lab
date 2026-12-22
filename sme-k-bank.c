@@ -13,7 +13,9 @@ typedef struct {
     int scale[16][32],min[8][32];
     float d[32],dm[32];
 } Block;
+#ifndef X2_FUSED_TILE
 static _Thread_local Block bank[16];
+#endif
 static void unpack(int bits,const uint8_t *w,int stride,Block *a){
 #ifdef X2_BANK_UNPACK
     // Four rows per transpose. Recover the extra high bits before interleaving.
@@ -72,6 +74,9 @@ static void unpack(int bits,const uint8_t *w,int stride,Block *a){
         }
     }
 }
+#ifdef X2_FUSED_TILE
+#include "sme-fused-tile.h"
+#else
 __arm_new("za") __arm_locally_streaming
 static __attribute__((noinline)) void products(const Panel *x,const Block *a,int halves,Dot *dots){
     svbool_t p=svptrue_b8(),q=svptrue_b32();
@@ -222,4 +227,5 @@ int main(void){
         printf("%d,%d,%d,%d,%.9g,%.2f,%.2f\n",bits,k,trial,changed,peak,times[0],times[1]);
     }
 }
+#endif
 #endif
