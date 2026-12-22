@@ -14,3 +14,11 @@ The experimental module generator is specific to the local build. An upstream pa
 ## IQ4_NL variant
 
 [Native storage results](SME-K.md) now provide a concrete alternative that fits the repack backend. Keep the existing weight storage, Q8_0 conversion and decode implementation. Dispatch after the worker barrier for the verified shapes. The generator in sme-iq-native.py demonstrates the insertion point. The separate SME object consumes the interleaved buffers directly. The processor check must be uniform across workers and the object isolated from ordinary CPU builds. The synthetic fixture found a much smaller whole-graph gain than the isolated multiplication. Hold submission until representative large-model validation, cross-platform builds and upstream review of the interface.
+
+## Native IQ4_NL hook review
+
+A separate, opt-in experiment consumes CPU_REPACK buffers in their existing ARM 4×4 layout. Run `python3 sme-review-patch.py PINNED_LLAMA_CPP VALIDATED_NATIVE_RUN CURRENT_REPACK_CPP` under the guard to emit the hook diff. The exporter requires the original b12973 method body and removes the laboratory environment switches. It rejects changes in the matrix path.
+
+Tested against [llama.cpp 3f463db](https://github.com/ggml-org/llama.cpp/commit/3f463db4e79139350ce5ab235de63bcc4bb5efdd). The diff applied with zero fuzz. AArch64 syntax checks passed with GGML_CPU_EXPERIMENTAL_SME_IQ4_NL both defined and undefined using the matching headers and local CPU compiler flags. Using older b12973 headers with current source failed on new quantization types.
+
+The diff is one component of the proposal. Enabling it requires a separate SME object from sme-iq-native.c, guarded discovery and a uniform dispatch decision across workers. Before submission, test heterogeneous streaming lengths and unsupported hardware, link the current tree and obtain trained-model logits and timings. A successful syntax check establishes none of those outcomes.
