@@ -221,3 +221,32 @@ All 452,984,832 timed output values matched. The guarded process ran 38.43 secon
 A separate [single-worker test](sme-two-projections.c) computes two independent 32-column Q4_K projections. It quantizes a common input once per K block and executes both sets of dot products inside a single SME streaming region. Compare with two calls to the same fused single-projection kernel. This comparison tests sharing and preserves that kernel's arithmetic. It has no stock runtime baseline.
 
 [180 alternating pairs](results/sme-two-projections.csv) span K of 256, 1024 and 4096 and batches of 4, 8, 16, 32 and 64. All 285,696 timed values matched, with 178 wins and 13.62 ms separate versus 9.15 ms joint summed across all cases. These short timings combine two changes and cannot isolate the cost of entering streaming mode alone. Run `bash sme-two-projections.sh FRESH_ABSOLUTE_DIRECTORY`.
+
+## IQ4_NL with native CPU_REPACK storage
+
+The isolated b12973 module reads the existing four-row interleaving of IQ4_NL and Q8_0 directly. It replaces only eligible prompt products after upstream activation packing. The single-token path stays on the original CPU_REPACK GEMV. The synthetic runtime keeps one weight layout. The separate graph harness also allocates a natural-layout reference tensor for experiments. No installed library or launcher changed.
+
+The native path is opt-in. It checks the format, interleave, contiguous 2D shapes, CPU capabilities, streaming length, FP32 input/output and three workers. Its scope is M=768, K=1536, 2048 or 4096 and N=64 or 96. Other shapes use stock execution. The isolated target assumes consistent SME capabilities and vector lengths across the participating threads. Threads use a 16-block local bank and the module is compiled for the X2. Production dispatch on other CPUs requires additional validation.
+
+### Evidence
+
+| Test | Observed result |
+|---|---|
+| [Ordinary IQ4_NL and IQ4_XS](results/sme-iq-sustained.csv) | 1,920 exact pairs versus the ordinary layout. [Raw](results/sme-iq-sustained-raw.csv) |
+| [Natural IQ4_NL with repack arithmetic](results/sme-iq-repacked.csv) | 960 exact pairs versus CPU_REPACK. [Raw](results/sme-iq-repacked-raw.csv) |
+| [Native repacked input](results/sme-iq-native.csv) | 958/960 wins and zero output differences. Median paired ratios 1.677 to 1.750. [Raw](results/sme-iq-native-raw.csv) |
+| [Dispatch checks](results/sme-iq-fallback.csv) | 120 exact pairs. Two of twenty shape and worker combinations dispatched. All remaining cases used stock. |
+| [Two-layer prefill](results/sme-iq-native-tiny.csv) | Median stock time divided by candidate time 1.0114–1.0175 across two lengths and both orders, excluding the first two iterations per group. |
+| [Independent generation A](results/sme-iq-native-decode-a.csv) and [B](results/sme-iq-native-decode-b.csv) | Byte-identical logits at every position in two 128-step continuations per run. No consistent generation speedup. |
+
+The ordinary ARM dot path accumulates pairs of terms. Applying it unchanged against the repacked reference changed 39,074 values on the first 768 × 1536 × 64 comparison. The optimized pinned ARM binary rounds each product before adding it in order. Building with contraction disabled and following that order fixed the mismatch. The first [natural-layout model](results/sme-iq-tiny.csv) still differed on the first decode step. A dedicated [NEON tail](results/sme-iq-decode.csv) restored agreement but cost time. The native layout avoids that replacement entirely.
+
+The tiny model is a deterministic untrained two-layer Llama fixture. Only the two down projections use IQ4_NL and all other weights are FP32. Each run uses 64 and 96 token prompts. Generation feeds each graph's own greedy choice back at every step. There are 106,496 FP32 logits per generation run including the prompts. Timing includes trace hooks. The results test integration and arithmetic. They do not estimate answer quality or real model speed.
+
+### Reproduction
+
+Set H and V1 as above. Run each script through its included guarded launcher and inspect each exit before moving on. Use fresh private absolute directories for the output arguments.
+
+1. Run sme-iq-sustained.sh BASE. Run sme-iq-repack.sh NATURAL BASE for the intermediate arithmetic experiment. The optional sme-iq-tiny.sh and sme-iq-decode.sh take a fresh directory followed by NATURAL.
+2. Run sme-iq-native.sh NATIVE BASE, sme-iq-fallback.sh EDGES NATIVE and sme-iq-native-tiny.sh MODEL NATIVE.
+3. Under the same guard use sme-iq-sustained.py NATIVE, sme-iq-tiny-report.py MODEL/prompt and sme-iq-decode-report.py MODEL/decode with a final argument of a or b. Compare dispatch counts as well as output bytes.

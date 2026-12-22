@@ -47,7 +47,11 @@ static void iq_tile_cached(const Weights *cache,const uint8_t *w,const uint8_t *
         }
         else for(int t=0;t<8;t++){
             if(!cache)panel(F_IQ,w,8*nb,8*block+t,a.q[t],ws[t],unused,NULL);
+#ifdef X2_NL_NATIVE
+            native_block(x,nb,8*block+t,b.q[t],as[t],0);
+#else
             panel(F_Q8,x,8*nb,8*block+t,b.q[t],as[t],NULL,NULL);
+#endif
         }
         const float (*scales)[32]=cache?weight->iq_scale:ws;
         if(batched)batch_dot(&b,weight,dots);
@@ -68,7 +72,13 @@ static void iq_tile_cached(const Weights *cache,const uint8_t *w,const uint8_t *
                     float32x4_t d1=vmulq_n_f32(vld1q_f32(scales[t+1]+c),as[t+1][r]);
                     float32x4_t a0=vcvtq_f32_s32(vld1q_s32(dots[t][r]+c));
                     float32x4_t a1=vcvtq_f32_s32(vld1q_s32(dots[t+1][r]+c));
+#ifdef X2_NL_REPACK_ORDER
+                    // CPU_REPACK 4x4 rounds the product before each ordered addition.
+                    acc=vaddq_f32(acc,vmulq_f32(a0,d0));
+                    acc=vaddq_f32(acc,vmulq_f32(a1,d1));
+#else
                     acc=vaddq_f32(acc,vfmaq_f32(vmulq_f32(a1,d1),a0,d0));
+#endif
                 }
             }
             vst1q_f32(dst[r]+c,acc);
@@ -76,6 +86,6 @@ static void iq_tile_cached(const Weights *cache,const uint8_t *w,const uint8_t *
     }
 }
 
-static void iq_tile(const uint8_t *w,const uint8_t *x,int nb,int xs,int batched,float dst[32][32]){
+static inline void iq_tile(const uint8_t *w,const uint8_t *x,int nb,int xs,int batched,float dst[32][32]){
     iq_tile_cached(NULL,w,x,nb,xs,batched,dst);
 }
