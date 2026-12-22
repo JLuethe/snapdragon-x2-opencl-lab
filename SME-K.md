@@ -128,3 +128,15 @@ Each value is a median of ten alternating uncached/cached time ratios converted 
 ### Upstream review scope
 
 Propose the loop reordering separately from dispatch after measuring against the current upstream CPU repacker. Replace the research environment switches with feature and shape checks. Verify thread stack limits or move the bank into aligned worker scratch. Retain the generic path on unsupported SME vector lengths, tail tiles and insufficient workspace. Add tests for a reused graph after tensor mutation, unsupported dimensions and uneven worker counts. Require a matched full-model comparison and a second architecture before proposing default dispatch. No PR submitted.
+
+## Extended IQ4 and K-format packing experiments
+
+The [expanded IQ graph suite](results/iq-bank-summary.csv) supersedes the IQ4_XS-only command above. The earlier files preserve the original eight-block experiment. Run `bash sme-iq-reuse.sh FRESH_ABSOLUTE_DIRECTORY` with H and V1 exported. X2_IQ_REUSE now covers IQ4_NL and IQ4_XS through K=4096. Its 16-block thread-local bank costs 167,936 bytes per participating worker and is rewritten before use. There is no cache lookup by address. Evaluate thread-local storage overhead before enabling this in a general runtime.
+
+All 1,160 comparisons passed, including 280 original cases, [320 stock comparisons](results/iq-bank-oracle.csv), [320 uncached pairs](results/iq-bank-paired.csv) and [240 edge cases](results/iq-bank-edges.csv). Medians against uncached SME ranged from +1.89% to +22.82% for IQ4_NL and +2.66% to +13.20% for IQ4_XS. Each median covers ten pairs on a 192-row graph. Verify with sustained model tests before choosing a dispatch policy.
+
+### K-format tile reuse
+
+Run `bash sme-k-bank.sh FRESH_ABSOLUTE_DIRECTORY`, then run `python3 sme-k-bank-report.py DIRECTORY/test/out` inside the guard. The microbenchmark compares packing the same 32 weight rows twice with packing once across two 32-row activation tiles. Both variants include activation preparation. Q6_K uses 16 signed groups and Q4_K and Q5_K use eight groups with minimum correction. Each format runs six alternating pairs at K=256, 1024 and 4096 on core 0. One zero row is present on each side.
+
+The [unfused build](results/k-bank-unfused.csv) disagreed with stock ARM vector dots. To reproduce that failure with contraction disabled, use separate subtraction and addition for Q4_K and Q6_K, and add the difference of separately rounded products for Q5_K. Explicit fused operations in the [corrected build](results/k-bank.csv) gave zero differences across 221,184 values including both schedules. [Median throughput improvements](results/k-bank-summary.csv) over repeated packing were 9.68–10.61% for Q4_K, 37.23–37.76% for Q5_K and 27.53–27.69% for Q6_K. Both versions use this prototype's unpacker. These measurements do not compare speed to stock ARM or establish a model-level gain. Keep this separate from inference until graph tests cover tails, threading, changing buffers and resource overhead.

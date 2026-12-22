@@ -33,7 +33,7 @@ static void pack_xs_inputs(const uint8_t *x,int nb,Inputs *b){
 }
 
 static void iq_tile_cached(const Weights *cache,const uint8_t *w,const uint8_t *x,int nb,int xs,int batched,float dst[32][32]){
-    assert(!cache || xs);
+
     Inputs b;
     Weights a;
     Dot dots[8];
@@ -46,9 +46,10 @@ static void iq_tile_cached(const Weights *cache,const uint8_t *w,const uint8_t *
             pack_xs_inputs(x+292*block,nb,&b);
         }
         else for(int t=0;t<8;t++){
-            panel(F_IQ,w,8*nb,8*block+t,a.q[t],ws[t],unused,NULL);
+            if(!cache)panel(F_IQ,w,8*nb,8*block+t,a.q[t],ws[t],unused,NULL);
             panel(F_Q8,x,8*nb,8*block+t,b.q[t],as[t],NULL,NULL);
         }
+        const float (*scales)[32]=cache?weight->iq_scale:ws;
         if(batched)batch_dot(&b,weight,dots);
         else for(int t=0;t<8;t++)product(b.q[t],weight->q[t],dots[t]);
         for(int r=0;r<32;r++)for(int c=0;c<32;c+=4){
@@ -63,8 +64,8 @@ static void iq_tile_cached(const Weights *cache,const uint8_t *w,const uint8_t *
                 // The upstream ARM reference adds a pair of terms at a time.
                 for(int t=0;t<8;t+=2){
                     // b12973 multiplies the second term before fusing the first.
-                    float32x4_t d0=vmulq_n_f32(vld1q_f32(ws[t]+c),as[t][r]);
-                    float32x4_t d1=vmulq_n_f32(vld1q_f32(ws[t+1]+c),as[t+1][r]);
+                    float32x4_t d0=vmulq_n_f32(vld1q_f32(scales[t]+c),as[t][r]);
+                    float32x4_t d1=vmulq_n_f32(vld1q_f32(scales[t+1]+c),as[t+1][r]);
                     float32x4_t a0=vcvtq_f32_s32(vld1q_s32(dots[t][r]+c));
                     float32x4_t a1=vcvtq_f32_s32(vld1q_s32(dots[t+1][r]+c));
                     acc=vaddq_f32(acc,vfmaq_f32(vmulq_f32(a1,d1),a0,d0));

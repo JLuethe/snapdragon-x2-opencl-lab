@@ -17,7 +17,8 @@ typedef struct {
 } Inputs;
 typedef struct {
     Panel q[8];
-    int32_t scale[8][32], minimum[8][32];
+    union { int32_t scale[8][32]; float iq_scale[8][32]; };
+    int32_t minimum[8][32];
     float d[32], dm[32];
 } Weights;
 // Eight bytes per row in storage, four per MOPA source lane.

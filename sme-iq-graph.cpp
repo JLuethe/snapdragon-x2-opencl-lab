@@ -21,11 +21,11 @@ int main(){
     puts(reuse && paired ? "format,threads,m,k,n,pair,uncached_us,candidate_us,changed" : "format,threads,m,k,n,pair,stock_us,candidate_us,changed");
     for(auto type:{GGML_TYPE_IQ4_NL,GGML_TYPE_IQ4_XS})for(int threads:{1,3}){
         ggml_backend_cpu_set_n_threads(be,threads);
-        for(int k:{256,320,1536,2048,2304})for(int n:{1,31,32,64,96}){
-            if(!edges && k==2304)continue;
+        for(int k:{256,320,1536,2048,4096,4352})for(int n:{1,31,32,64,96}){
+            if(k>2048 && !edges && (!reuse || k>4096))continue;
             if(edges && (k==320 || n<32))continue;
             if(k==320 && type==GGML_TYPE_IQ4_XS)continue;
-            if(reuse && (type!=GGML_TYPE_IQ4_XS || n<64))continue;
+            if(reuse && (k==320 || n<64))continue;
             int m=n==31 || (n==64 && k==256)?40:96;
             if(reuse)m=192;
             if(edges)m=k==1536?128:96;
@@ -50,7 +50,7 @@ int main(){
                     ggml_backend_tensor_set(x,in.data(),0,ggml_nbytes(x));
                     if(pair==4){
                         std::reverse(src.begin(),src.end());
-                        quantize_row_iq4_xs_ref(src.data(),bytes.data(),k*m);
+                        (type==GGML_TYPE_IQ4_XS?quantize_row_iq4_xs_ref:quantize_row_iq4_nl_ref)(src.data(),bytes.data(),k*m);
                         ggml_backend_tensor_set(w,bytes.data(),0,bytes.size());
                     }
                 }
