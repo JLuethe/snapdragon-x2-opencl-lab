@@ -44,7 +44,34 @@ part=part.replace(key,'''    ggml_barrier(params->threadpool);
     }
 
 #if GGML_USE_LLAMAFILE''')
-if os.getenv('X2_IQ_MODULE'):
+if os.getenv('X2_BANK_MODULE'):
+    part=part.replace('src0->type==GGML_TYPE_Q4_0 || src0->type==GGML_TYPE_Q8_0 || src0->type==GGML_TYPE_IQ4_NL',
+        'src0->type==GGML_TYPE_Q4_K || src0->type==GGML_TYPE_Q5_K || src0->type==GGML_TYPE_Q6_K')
+    part=part.replace('!(src0->ne[0]%32)', 'src0->ne[0]>0 && src0->ne[0]<=4096 && src0->ne[1]<=65536 && src1->ne[1]<=4096 && !(src0->ne[0]%256)')
+    part=part.replace('vec_dot_type==GGML_TYPE_Q8_0','vec_dot_type==GGML_TYPE_Q8_K')
+    part=part.replace('x2_panel(', 'x2_bank_panel(')
+    part=part.replace('static int reported=0;', '').replace('if(!reported++)', 'if(getenv("X2_SME_TRACE"))')
+    part=part.replace('extern int x2_available(void);','extern int x2_available(void); extern int x2_bank_vl(void);')
+    part=part.replace('&& x2_available();', '&& x2_available() && x2_bank_vl() && src0->ne[1]==96 && (params->nth==1 || params->nth==3);')
+    if os.getenv('X2_BANK_WIDE'):
+        part=part.replace('src0->ne[1]==96 && (params->nth==1 || params->nth==3)',
+                          '(src0->ne[1]==1024 || src0->ne[1]==4096) && params->nth==4 && src0->ne[0]==4096 && (src1->ne[1]==64 || src1->ne[1]==96)')
+    if os.getenv('X2_BANK_SELECT'):
+        import csv
+        keys=[]
+        with open('results/bank-training.csv') as f:
+            for r in csv.DictReader(f):
+                if int(r['wins'])!=6 or float(r['median_ratio'])<=1.05:
+                    continue
+                fmt={'q4_K':'GGML_TYPE_Q4_K','q5_K':'GGML_TYPE_Q5_K','q6_K':'GGML_TYPE_Q6_K'}[r['format']]
+                t,m,k,n=(int(r[x]) for x in ('threads','m','k','n'))
+                keys.append(f'(src0->type=={fmt} && params->nth=={t} && src0->ne[1]=={m} && src0->ne[0]=={k} && src1->ne[1]=={n})')
+        if len(set(keys))!=27:
+            raise ValueError('unexpected training table')
+        part=part.replace('&& x2_available()', '&& ('+' || '.join(keys)+') && x2_available()')
+    assert 'x2_bank_vl()' in part
+    assert 'GGML_TYPE_Q5_K' in part and 'x2_bank_panel(src0->type,' in part
+elif os.getenv('X2_IQ_MODULE'):
     if os.getenv('X2_K_MODULE'):
         raise ValueError("choose one module")
     part=part.replace('src0->type==GGML_TYPE_Q4_0 || src0->type==GGML_TYPE_Q8_0 || src0->type==GGML_TYPE_IQ4_NL',

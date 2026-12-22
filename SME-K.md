@@ -146,3 +146,32 @@ The [unfused build](results/k-bank-unfused.csv) disagreed with stock ARM vector 
 Run `bash sme-q50.sh FRESH_ABSOLUTE_DIRECTORY` in the same environment. A 32 × 32 prototype preserves four partial sums per block and two alternating accumulators. Reducing the lanes within each accumulator before combining them [failed against the pinned build](results/q50-neon-order.csv). Its SVE128 path combines corresponding lanes first. With this order and explicit FMA, [all 36,864 comparisons](results/q50-sve-order.csv) matched. The test checks SVE vector length and SME support. Each trial includes zero rows.
 
 On core 0 the median ratio of 1,024 separate stock dot calls to one SME tile fell from 2.27× at K=64 to 1.35× at K=2048. This baseline includes repeated scalar API calls. Compare with upstream matrix repacking and kernel dispatch before using these timings to select an inference path. The probe handles even block counts only.
+
+## Four-core SME versus CPU_REPACK
+
+The strongest result is on synthetic wide K-format projections. Stock uses ggml CPU_REPACK with the original ARM 8×8 implementation. The SME graph starts with natural-layout weights and unpacks four rows together using NEON before interleaving the integer lanes for SME. Both graphs quantize the same changing FP32 activations. Weight quantization, model loading, the stock weight repack and graph construction are outside the timed region. SME tile packing is inside. This is a graph microbenchmark.
+
+Each format runs with K=4096, M=1024 or 4096 and N=64 or 96. The CPU mask allows cores 6–9, four workers, utilization clamp 340. Six pairs per shape alternate order after warmup. Midway through the pairs the harness reverses and requantizes the source weights. It poisons outputs before every call. The first run traces dispatch and the second changes the seed and disables dispatch tracing. The table gives the range of median throughput changes across the four shapes for each format.
+
+| Format | [First seed](results/bank-unpack.csv) | [Second seed](results/bank-second.csv) |
+|---|---:|---:|
+| Q4_K | +15.34 to +34.48% | +13.98 to +36.00% |
+| Q5_K | +57.60 to +81.87% | +56.63 to +69.87% |
+| Q6_K | +2.53 to +16.64% | +4.59 to +17.15% |
+
+[First measurements](results/bank-unpack-raw.csv) and [second measurements](results/bank-second-raw.csv) have zero differences across 29,491,200 finite output values. SME was faster in 135 of 144 pairs. The earlier [scalar weight unpack](results/bank-wide.csv) won every pair on just one of twelve shapes. These results are limited to this machine, revision, synthetic weights, shape grid and short trials. Token generation, realistic weight distributions, sustained speed and model logits need separate validation.
+
+### Why the reference matters
+
+The [first attempt](results/bank-incorrect-order.csv) matched single-row dots but missed 1,654 values in the first Q4_K graph dispatch. The pinned SVE128 two-row path adds the scaled dot before the minimum correction. With that order, [training](results/bank-training.csv) compared against ordinary natural-layout graphs. Select only medians above 1.05× with six wins. All 27 retained shapes had medians above one on [a different seed](results/bank-validation.csv). This shape table applies only to that baseline.
+
+[Comparing those selections with CPU_REPACK](results/bank-packed-mismatch.csv) exposed differences on 25 shapes. For the repacked reference, use separate products, subtract the minimum first and disable contraction. [Corrected output](results/bank-exact.csv) passed after fixing a report that expected fallback rows excluded by the packed test. [Vectorizing activation layout and accumulation](results/bank-vector.csv) improved medians over stock on 39 of 54 small shapes. The last step vectorized weight unpacking for larger projections. The two arithmetic contracts are separate build variants. Keep them out of ordinary inference dispatch until a model-level test checks the intended reference.
+
+### Reproduce
+
+Use the same exported H and V1 as the IQ graph lab and a separate fresh absolute directory for each command. Run one at a time. All model inputs are synthetic. The isolated library is for this test harness only. It assumes pinned ARM feature and layout choices.
+
+- `bash sme-bank-graph.sh DIRECTORY` screens the unmodified natural-layout baseline. Add `select` to test the frozen CSV selection with a new seed.
+- `bash sme-bank-packed.sh DIRECTORY` reproduces the diagnostic mismatch. Run sme-bank-packed-report.py on that directory under the guard. A successful script exit here means capture succeeded. Check the changed column.
+- `bash sme-bank-exact.sh DIRECTORY` tests the corrected repacked reference. Add `vector` for the vectorized small shape test.
+- `bash sme-bank-wide.sh DIRECTORY` runs the four-core screen. Add `unpack` for both vectorized weight unpack seeds. Only this final experiment is summarized in the table above.
