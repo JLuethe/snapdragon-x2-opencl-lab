@@ -215,3 +215,9 @@ For the isolated routed Q4_K operator set X2_ROUTED_Q4 at compile time in the fu
 | Q6_K | 382 | 1.122 | 1.113 |
 
 All 452,984,832 timed output values matched. The guarded process ran 38.43 seconds including setup and sampled a peak of 47.8 °C. Q4_K paired median fell from 1.380 in the first quartile to about 1.14 in the second as both paths slowed. Frequency and temperature causality remain unknown. This is a repeated single-shape test. Thermal equilibrium and whole-model inference remain unverified.
+
+### Sharing one activation between two matrices
+
+A separate [single-worker test](sme-two-projections.c) computes two independent 32-column Q4_K projections. It quantizes a common input once per K block and executes both sets of dot products inside a single SME streaming region. Compare with two calls to the same fused single-projection kernel. This comparison tests sharing and preserves that kernel's arithmetic. It has no stock runtime baseline.
+
+[180 alternating pairs](results/sme-two-projections.csv) span K of 256, 1024 and 4096 and batches of 4, 8, 16, 32 and 64. All 285,696 timed values matched, with 178 wins and 13.62 ms separate versus 9.15 ms joint summed across all cases. These short timings combine two changes and cannot isolate the cost of entering streaming mode alone. Run `bash sme-two-projections.sh FRESH_ABSOLUTE_DIRECTORY`.
