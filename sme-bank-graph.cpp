@@ -18,7 +18,9 @@ extern "C" void quantize_row_q6_K_ref(const float*,void*,int64_t);
 int main(){
     bool packed=getenv("X2_PACKED_BASE")!=nullptr;
     bool fused=getenv("X2_FUSED_TILE")!=nullptr;
+    bool sustained=getenv("X2_SUSTAINED")!=nullptr;
     bool wide=getenv("X2_BANK_WIDE")!=nullptr;
+    if(sustained)assert(wide && packed && !fused);
     auto be=ggml_backend_cpu_init();
     std::mt19937 rng(getenv("X2_BANK_REPEAT")?41961:getenv("X2_BANK_SELECT") && *getenv("X2_BANK_SELECT")?9181:817);
     auto reg=ggml_backend_cpu_reg();
@@ -33,6 +35,7 @@ int main(){
         if(wide!=(threads==4))continue;
         ggml_backend_cpu_set_n_threads(be,threads);
         for(int k:{256,1024,4096,4352})for(int n:{1,4,8,16,28,31,32,36,60,64,96})for(int width:{96,160,1024,4096}){
+            if(sustained && (width!=4096 || n!=96))continue;
             if(fused){
                 if(width!=160 || k!=1024 || n==1 || n==31 || !wide || !packed)continue;
             }else{
@@ -65,7 +68,7 @@ int main(){
             ggml_backend_tensor_set(w,bytes.data(),0,bytes.size());
             if(packed)ggml_backend_tensor_set(rw,bytes.data(),0,bytes.size());
             ggml_backend_tensor_set(x,in.data(),0,ggml_nbytes(x));
-            for(int pair=-1;pair<6;pair++){
+            for(int pair=-1;pair<(sustained?384:6);pair++){
                 {
                     for(float &f:in)f=(int(rng()%4097)-2048)/2048.f;
                     ggml_backend_tensor_set(x,in.data(),0,ggml_nbytes(x));
@@ -95,7 +98,7 @@ int main(){
                     changed+=a[j]!=b[j];
                 }
                 if(pair>=0 || (changed && !packed))printf("%s,%d,%d,%d,%d,%d,%.3f,%.3f,%d\n",ggml_type_name(type),threads,m,k,n,pair,times[0],times[1],changed);
-                if(changed && !packed)return 2;
+                if(changed && (!packed || sustained))return 2;
             }
             ggml_backend_buffer_free(buf);
             if(rb)ggml_backend_buffer_free(rb);

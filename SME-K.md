@@ -203,3 +203,15 @@ Run `bash sme-fused.sh FRESH_ABSOLUTE_DIRECTORY` with the pinned build and lab g
 [Raw graph timings](results/sme-fused-raw.csv) and [paired ratios](results/sme-fused.csv) cover M=160, K=1024, four threads, and nine batch sizes including partial tiles in multiples of four. All 162 paired outputs matched CPU_REPACK. The quantizer passed 8,064 block checks. Median stock time divided by candidate time ranged from 0.768 to 1.288. These short traced runs include uneven worker assignments and do not justify default dispatch. The older direct-input graph also passed its 72 comparisons. Separate matrices in one streaming region and model validation remain open.
 
 For the isolated routed Q4_K operator set X2_ROUTED_Q4 at compile time in the fused tile build. This changes the arithmetic contract for that experiment only. The b12973 ARM CPU_REPACK expert path uses eight ordered group FMAs and a separate rounded minimum subtraction. The ordinary dense path sums scaled integers before converting to float. Reusing that order for routing changed outputs by up to 0.00001526. Keep the two builds separate. The [Inkling test](https://github.com/JLuethe/a16-inkling-2-mini-base/blob/main/benchmarks/slot-sme.sh) checks the routed variant.
+
+## Repeated four-core comparison
+
+[Raw readings](results/sme-sustained-raw.csv) and [quartiles](results/sme-sustained.csv) compare the wide direct-input graph against ARM CPU_REPACK on cores 6–9 with K=M=4096 and 96 tokens. Use `bash sme-sustained.sh NEW_ABSOLUTE_DIRECTORY VALIDATED_DIRECT_INPUT_DIRECTORY` after sme-direct-input.sh. Run sme-sustained.py on that new directory under the guard. Both paths see changing inputs, reversed weights at pair 3, poisoned outputs and alternating execution order. Dispatch tracing is enabled.
+
+| Type | Pairs won of 384 | Median paired ratio | Total stock time / total SME time |
+|---|---:|---:|---:|
+| Q4_K | 381 | 1.143 | 1.174 |
+| Q5_K | 384 | 1.532 | 1.533 |
+| Q6_K | 382 | 1.122 | 1.113 |
+
+All 452,984,832 timed output values matched. The guarded process ran 38.43 seconds including setup and sampled a peak of 47.8 °C. Q4_K paired median fell from 1.380 in the first quartile to about 1.14 in the second as both paths slowed. Frequency and temperature causality remain unknown. This is a repeated single-shape test. Thermal equilibrium and whole-model inference remain unverified.
