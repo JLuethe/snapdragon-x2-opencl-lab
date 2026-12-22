@@ -175,3 +175,9 @@ Use the same exported H and V1 as the IQ graph lab and a separate fresh absolute
 - `bash sme-bank-packed.sh DIRECTORY` reproduces the diagnostic mismatch. Run sme-bank-packed-report.py on that directory under the guard. A successful script exit here means capture succeeded. Check the changed column.
 - `bash sme-bank-exact.sh DIRECTORY` tests the corrected repacked reference. Add `vector` for the vectorized small shape test.
 - `bash sme-bank-wide.sh DIRECTORY` runs the four-core screen. Add `unpack` for both vectorized weight unpack seeds. Only this final experiment is summarized in the table above.
+
+### IQ2_XS and IQ3_XXS grid decoding
+
+Run `bash sme-low-grid.sh FRESH_ABSOLUTE_DIRECTORY` with H and V1. The probe uses the pinned ggml tables locally. It recovers signed grid values, transposes to four-row SME panels and preserves the ARM dot reduction order. IQ2_XS has 16 scale groups and uses integer accumulation. IQ3_XXS has eight groups with even and odd floating sums.
+
+[Thirty-six 32 × 32 tiles](results/sme-low-grid.csv) at K=256, 1024 and 4096 matched all 36,864 finite reference values. Weight codes are synthetic random bit patterns with bounded half scales, including a zero row. Median speed ratios over 1,024 individual stock dot calls were 3.57–4.15× and 5.92–6.66× respectively. Repeated scalar API calls incur overhead. No graph or model speedup follows from this comparison. Confirm on real tensors and the stock graph before integration.
